@@ -90,6 +90,10 @@ spec:
                   # Requires ntfy >= v2.12 (see kubernetes/apps/ntfy).
                   - url: http://ntfy.ntfy.svc.cluster.local/homelab?template=alertmanager
                     send_resolved: true
+                    # ntfy rejects rendered messages over 4 KB with a 400 that
+                    # Alertmanager never retries, so a big outage (many alerts
+                    # in one group) used to be dropped silently. Cap the payload.
+                    max_alerts: 3
         # k3s runs the control plane as a single process and exposes no separate
         # metrics endpoints for these components, so the chart's default scrape
         # targets are permanently absent and fire *Down alerts forever. Turning

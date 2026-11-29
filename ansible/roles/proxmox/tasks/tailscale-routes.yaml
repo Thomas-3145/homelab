@@ -1,0 +1,25 @@
+---
+# Advertise LAN subnets into the tailnet so remote devices (the phone) can reach
+# private addresses such as the MetalLB ingress IP 192.168.10.200.
+#
+# Independent of proxmox_tailscale_enabled: Tailscale was installed by hand on the
+# Proxmox hosts, this only sets the one preference. Needs net.ipv4.ip_forward=1
+# (set via proxmox_sysctl_settings) and a one-time route approval in the Tailscale
+# admin console. Advertise from more than one host and Tailscale fails over.
+#
+# Not on the router: GL.iNet's gl_tailscale runs `tailscale up --reset` and would
+# wipe the setting, and its own LAN toggle only knows br-lan, not br-homelab.
+
+- name: Read current Tailscale prefs
+  ansible.builtin.command: tailscale debug prefs
+  register: proxmox_tailscale_prefs
+  changed_when: false
+  check_mode: false # read-only; the comparison below needs real output under --check
+
+- name: Advertise subnet routes
+  ansible.builtin.command: >-
+    tailscale set --advertise-routes={{ proxmox_tailscale_advertise_routes | join(',') }}
+  when: >-
+    (proxmox_tailscale_prefs.stdout | from_json).AdvertiseRoutes | default([], true) | sort
+    != proxmox_tailscale_advertise_routes | sort
+  changed_when: true

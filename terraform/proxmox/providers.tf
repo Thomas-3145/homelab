@@ -20,24 +20,10 @@ provider "proxmox" {
   endpoint  = var.proxmox_api_url
   api_token = "${var.proxmox_api_token_id}=${var.proxmox_api_token_secret}"
 
-  # Verification is off because the certificate cannot currently satisfy it, not
-  # merely because nobody got around to it. Checked 2026-09-15 on pve1:
-  #
-  #   subject=CN=pve1.taild78f1d.ts.net
-  #   SAN: IP:127.0.0.1, IP:::1, DNS:localhost, IP:192.168.10.10, DNS:pve1,
-  #        DNS:pve1.taild78f1d.ts.net
-  #
-  # The endpoint is 192.168.10.11. The SAN still carries 192.168.10.10 from
-  # before the node was renumbered, so a CA file alone would not help — the
-  # handshake fails on the name, not on trust. Fixing it means one of:
-  #
-  #   a) re-issue the node certificates with the current address
-  #      (`pvecm updatecerts --force` on each node after correcting the address),
-  #      then set cacert = file("~/.config/proxmox/pve-root-ca.pem")
-  #   b) point the endpoint at a name that is in the SAN — DNS:pve1 resolves to
-  #      the Tailscale address here, not to 192.168.10.11, so this needs a hosts
-  #      entry or a split-horizon record first
-  #
-  # Both touch live infrastructure, so they are deliberately not done here.
+  # Endpoint moved from pve1 (sold 2026-11) to pve2. Verification is still off,
+  # but the old blocker is gone: pve2's certificate carries IP:192.168.10.12 in
+  # its SAN (checked 2026-11-29), so the name matches. What is missing is trust —
+  # set cacert = file("~/.config/proxmox/pve-root-ca.pem") with the cluster CA
+  # from /etc/pve/pve-root-ca.pem and drop insecure.
   insecure = true
 }

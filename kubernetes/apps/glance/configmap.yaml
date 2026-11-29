@@ -156,13 +156,11 @@ data:
                 groups:
                   - title: Homelab
                     links:
-                      # Same URL as pve1 — Proxmox has no separate cluster
+                      # Same URL as pve2 — Proxmox has no separate cluster
                       # endpoint, the datacenter view is served by whichever
-                      # node you log in to. pve1 is the one that is always up.
+                      # node you log in to. pve2 sits on the UPS.
                       - title: Proxmox kluster
-                        url: https://192.168.10.11:8006
-                      - title: Proxmox pve1
-                        url: https://192.168.10.11:8006
+                        url: https://192.168.10.12:8006
                       - title: Proxmox pve2
                         url: https://192.168.10.12:8006
                       - title: Proxmox pve3

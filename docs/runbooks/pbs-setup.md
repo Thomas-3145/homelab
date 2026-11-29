@@ -27,6 +27,9 @@ decision is unchanged.)
 
 ## Status
 
+**Moved to pve3 2026-11** when pve1 was sold — see `pve1-decommission.md`. The
+"Why pve1" reasoning below is history.
+
 Steps 1–3 completed 2026-08-23: VM 110 on pve1, PBS 4.2.5 running, datastore
 `vm-backup` mounted on `/dev/vdb` (295 GB), prune/GC/verify jobs active, SSH
 hardened to 22456, Tailscale up (`100.76.99.47`). **Remaining: steps 4–6.**

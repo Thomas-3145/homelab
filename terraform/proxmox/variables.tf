@@ -27,7 +27,7 @@ variable "template_id" {
 variable "template_node" {
   description = "Proxmox node where the cloud-init template lives (source for cross-node clones)"
   type        = string
-  default     = "pve1"
+  default     = "pve3"
 }
 
 variable "vm_datastore" {

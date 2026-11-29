@@ -64,6 +64,9 @@ proxmox_ssh_authorized_key_file: ~/.ssh/id_rsa_4096.pub
 # (same key works for physical hosts).
 proxmox_tailscale_enabled: false
 proxmox_tailscale_vault_file: "{{ inventory_dir }}/group_vars/proxmox_vms/vault.sops.yaml"
+# Subnets this host advertises into the tailnet (see tasks/tailscale-routes.yaml).
+# Empty = leave the host's Tailscale prefs alone.
+proxmox_tailscale_advertise_routes: []
 
 # NUT (Network UPS Tools) — opt-in. The netserver is whichever host holds the
 # USB link to the UPS; every other host in the play becomes a netclient over

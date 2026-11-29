@@ -96,13 +96,14 @@ and it's the work I want to do.
                   └─┬──────┬──────┬─┘
                     │      │      │
         ┌───────────┴┐ ┌───┴─────┐ ┌┴───────────┐
-        │   pve1     │ │  pve2   │ │   pve3     │   3× HP EliteDesk
-        │ i5-11500T  │ │ Ultra5  │ │ i5-11500T  │   Proxmox VE 9.2
-        │ 32GB       │ │ 64GB    │ │ 64GB       │
+        │   pve1     │ │  pve2   │ │   pve3     │   2× HP EliteDesk
+        │  (sold,    │ │ Ultra5  │ │ i5-11500T  │   Proxmox VE 9.2
+        │  2026-11)  │ │ 64GB    │ │ 64GB       │
         ├────────────┤ ├─────────┤ ├────────────┤
-        │ cp-01  .21 │ │ cp-02.22│ │ cp-03  .23 │   k3s HA control plane
-        │ worker-01  │ │ worker  │ │ worker-03  │   embedded etcd
-        │       .52  │ │ -02 .53 │ │       .54  │   + 1 worker per host
+        │            │ │ cp-01.21│ │ cp-03  .23 │   k3s HA control plane
+        │            │ │ cp-02.22│ │ worker-01  │   embedded etcd
+        │            │ │ worker  │ │ worker-03  │   (2 etcd on pve2 = UPS)
+        │            │ │ -02 .53 │ │ PBS    .30 │
         └────────────┘ └─────────┘ └─┬──────────┘
                                      │ arr-stack LXC .40
 ```

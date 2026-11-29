@@ -4,6 +4,12 @@ resource "proxmox_virtual_environment_vm" "k3s_control_plane" {
   name      = each.key
   node_name = each.value.node_name
 
+  # Changing node_name live-migrates the VM instead of destroying it. Disks are
+  # local, so they cross the network: 100–320 GB over 1G needs more than the
+  # 1800 s default.
+  migrate         = true
+  timeout_migrate = 3600
+
   # Lets Proxmox freeze the guest filesystem before a vzdump snapshot, so PBS
   # backups are filesystem-consistent instead of crash-consistent. Requires
   # qemu-guest-agent inside the guest (installed by the common role) and a
@@ -71,6 +77,12 @@ resource "proxmox_virtual_environment_vm" "k3s_workers" {
   name      = each.key
   node_name = each.value.node_name
 
+  # Changing node_name live-migrates the VM instead of destroying it. Disks are
+  # local, so they cross the network: 100–320 GB over 1G needs more than the
+  # 1800 s default.
+  migrate         = true
+  timeout_migrate = 3600
+
   # Lets Proxmox freeze the guest filesystem before a vzdump snapshot, so PBS
   # backups are filesystem-consistent instead of crash-consistent. Requires
   # qemu-guest-agent inside the guest (installed by the common role) and a
@@ -136,6 +148,12 @@ resource "proxmox_virtual_environment_vm" "services" {
   name      = each.key
   node_name = each.value.node_name
 
+  # Changing node_name live-migrates the VM instead of destroying it. Disks are
+  # local, so they cross the network: 100–320 GB over 1G needs more than the
+  # 1800 s default.
+  migrate         = true
+  timeout_migrate = 3600
+
   # Lets Proxmox freeze the guest filesystem before a vzdump snapshot, so PBS
   # backups are filesystem-consistent instead of crash-consistent. Requires
   # qemu-guest-agent inside the guest (installed by the common role) and a
@@ -147,8 +165,8 @@ resource "proxmox_virtual_environment_vm" "services" {
   clone {
     # Explicit node_name, like the control plane and worker resources. Without it
     # the clone only works while the template happens to live on the same node as
-    # the target VM — the Debian 13 template (9002) is on pve1, so moving a
-    # service VM to pve2 or pve3 would break apply.
+    # the target VM — the Debian 13 template (9002) is on pve3, so moving a
+    # service VM to another node would break apply.
     node_name = var.template_node
     vm_id     = each.value.template_id
   }

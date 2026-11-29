@@ -44,6 +44,11 @@
   when: proxmox_tailscale_enabled | bool
   tags: tailscale
 
+- name: Advertise subnet routes over Tailscale
+  ansible.builtin.import_tasks: tailscale-routes.yaml
+  when: proxmox_tailscale_advertise_routes | length > 0
+  tags: tailscale-routes
+
 - name: Install and configure NUT
   ansible.builtin.import_tasks: nut.yaml
   when: proxmox_nut_enabled | bool
