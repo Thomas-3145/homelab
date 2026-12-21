@@ -37,7 +37,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: vaultwarden
-          image: docker.io/vaultwarden/server:1.37.1
+          image: docker.io/vaultwarden/server:1.38.0
           env:
             - name: DOMAIN
               value: https://vault.3145.blog
