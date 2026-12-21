@@ -85,7 +85,7 @@ variable "worker_disk" {
 }
 
 variable "service_vms" {
-  description = "Permanent service VMs running standalone workloads (e.g. arr-stack, PBS)"
+  description = "Permanent service VMs running standalone workloads (e.g. PBS)"
   type = map(object({
     ip             = string
     node_name      = string

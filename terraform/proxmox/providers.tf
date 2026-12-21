@@ -7,7 +7,7 @@ terraform {
       # Pinned to the minor version this directory has actually been planned and
       # applied against. It was ">= 0.50.0" with the lock file gitignored, so a
       # fresh clone resolved to whatever was newest that day — which is how this
-      # directory ended up on 0.95 while terraform/lia sits on 0.111 from the
+      # directory ended up on 0.95 while terraform/lia (removed 2026-12) sat on 0.111 from the
       # same constraint. The lock file is committed now; upgrading is a
       # deliberate `terraform init -upgrade` plus a reviewed plan, not a side
       # effect of cloning.

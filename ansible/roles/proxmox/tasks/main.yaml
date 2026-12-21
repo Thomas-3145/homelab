@@ -1,6 +1,6 @@
 ---
 # Proxmox host hardening (idempotent — safe to run repeatedly).
-# Targets the physical Proxmox VE hosts (pve1, pve2, pve3).
+# Targets the physical Proxmox VE hosts (pve2, pve3).
 #
 # Base layer (always on):
 # - APT repos: switch enterprise -> no-subscription

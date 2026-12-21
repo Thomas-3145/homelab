@@ -52,7 +52,7 @@ proxmox_ssh_hardening_enabled: false
 
 # Changing sshd's listening port is a SEPARATE, opt-in step and is UNSAFE on a
 # clustered node: Proxmox connects to peer nodes over SSH on port 22 for
-# migration, `pvecm`, and the cross-node shell. Leave this false on the 3-node
+# migration, `pvecm`, and the cross-node shell. Leave this false on the 2-node
 # cluster — the port stays 22 while the rest of the hardening still applies.
 # See tasks/ssh.yaml for the bootstrap procedure if you ever enable it on a
 # standalone host (the inventory port must then be updated to match).

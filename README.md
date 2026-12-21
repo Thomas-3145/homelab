@@ -52,7 +52,7 @@ and it's the work I want to do.
 | **GitOps** | ArgoCD (App of Apps) |
 | **Networking** | VLANs, MetalLB, ingress-nginx, Cloudflare Tunnel, Tailscale |
 | **Storage** | Longhorn (distributed block storage) |
-| **Observability** | Prometheus, Grafana, Loki, Promtail, Alertmanager |
+| **Observability** | Prometheus, Grafana, Loki, Alloy, Alertmanager |
 | **Security** | SOPS + KSOPS, cert-manager (Let's Encrypt), Authentik (SSO) |
 | **Backups** | Velero → Cloudflare R2 (S3-compatible) |
 
@@ -93,19 +93,20 @@ and it's the work I want to do.
                           │  VLAN 10 (192.168.10.0/24)
                   ┌───────┴────────┐
                   │ MikroTik CRS310 │  (2.5G switch)
-                  └─┬──────┬──────┬─┘
-                    │      │      │
-        ┌───────────┴┐ ┌───┴─────┐ ┌┴───────────┐
-        │   pve1     │ │  pve2   │ │   pve3     │   2× HP EliteDesk
-        │  (sold,    │ │ Ultra5  │ │ i5-11500T  │   Proxmox VE 9.2
-        │  2026-11)  │ │ 64GB    │ │ 64GB       │
-        ├────────────┤ ├─────────┤ ├────────────┤
-        │            │ │ cp-01.21│ │ cp-03  .23 │   k3s HA control plane
-        │            │ │ cp-02.22│ │ worker-01  │   embedded etcd
-        │            │ │ worker  │ │ worker-03  │   (2 etcd on pve2 = UPS)
-        │            │ │ -02 .53 │ │ PBS    .30 │
-        └────────────┘ └─────────┘ └─┬──────────┘
-                                     │ arr-stack LXC .40
+                  └───┬────────┬────┘
+                      │        │
+        ┌─────────────┴──┐ ┌───┴────────────┐
+        │   pve2         │ │   pve3         │   2× HP EliteDesk
+        │   Ultra5       │ │   i5-11500T    │   Proxmox VE 9.2
+        │   64GB · UPS   │ │   64GB         │   (pve1 sold 2026-11)
+        ├────────────────┤ ├────────────────┤
+        │ cp-01      .21 │ │ cp-03      .23 │   k3s HA control plane
+        │ cp-02      .22 │ │ worker-01  .52 │   embedded etcd
+        │ worker-02  .53 │ │ worker-03  .54 │   (2 etcd on pve2 = UPS)
+        │                │ │ PBS (VM)   .30 │
+        │ arr-stack  .40 │ │ whisper    .42 │   LXCs
+        │ ai-lab     .41 │ │ gitlab-run .43 │
+        └────────────────┘ └────────────────┘
 ```
 
 ---
@@ -122,7 +123,9 @@ cd terraform/proxmox && terraform apply
 ansible-playbook -i ansible/inventory/hosts.yaml ansible/playbooks/k3s/install.yaml
 
 # 3. Bootstrap ArgoCD — it takes it from there
-kubectl apply -k kubernetes/bootstrap/
+# Prerequisite: ArgoCD itself is installed, with the KSOPS patches in
+# kubernetes/infrastructure/argocd/patches/. That step is not documented yet.
+kubectl apply -f kubernetes/bootstrap/   # kube-vip + root-app; no kustomization
 ```
 
 ---

@@ -1,11 +1,4 @@
 endpoints:
-  - name: pve1
-    group: homelab
-    url: icmp://192.168.10.11
-    interval: 10s
-    conditions:
-      - "[CONNECTED] == true"
-
   - name: pve2
     group: homelab
     url: icmp://192.168.10.12

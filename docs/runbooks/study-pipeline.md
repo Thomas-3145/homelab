@@ -1,7 +1,7 @@
 # Runbook — Study pipeline (Whisper + local LLM)
 
 Turns recorded lectures into study material: transcript, summary, key points and
-exam questions. Whisper runs on pve3, the LLM on pve2, and both are driven from the
+exam questions. Whisper and the LLM both run in ai-lab on pve2, driven from the
 workstation by helpers in `~/dev/dotfiles/zsh/.zshrc`.
 
 Every number below was measured on 2026-08-03/04. Where a setting looks wrong, it is
@@ -11,14 +11,15 @@ almost certainly deliberate — the "obvious" faster choice was tried and revert
 
 | Where | What |
 |---|---|
-| **whisper** — LXC 202, pve3, `192.168.10.42:9000` | Whisper large-v3, CPU. Tailscale `100.99.245.13` |
-| **ai-lab** — LXC 201, pve2, `192.168.10.41` | Ollama `:11434`, Open WebUI `:3000`. Tailscale `100.70.167.71` |
+| **ai-lab** — LXC 201, pve2, `192.168.10.41` | Ollama `:11434`, Open WebUI `:3000`, whisper-ov `localhost:9000` (transcription). Tailscale `100.70.167.71` |
+| **whisper** — LXC 202, pve3, `192.168.10.42:9000` | Whisper large-v3, CPU — fallback only (`ai_lab_whisper_url`). Tailscale `100.99.245.13` |
 | `ansible/roles/whisper/`, `ansible/roles/ai_lab/` | Both are Ansible-managed; never edit the scripts on the box |
 | `/opt/ai-lab/{inbox,out,work}` | Input per lecture, results, scratch |
 
-Transcription is on pve3 on purpose: it is CPU-bound and pve2 is the only DDR5 host,
-so pve2's cores and RAM belong to the model. One lecture can transcribe on pve3 while
-the previous one is summarised on pve2.
+Transcription runs on whisper-ov inside ai-lab, on localhost: 3.3x faster than the
+pve3 service with no loss of content, and no upload of every part over the LAN (see
+`ansible/roles/ai_lab/defaults/main.yaml`). LXC 202 on pve3 still runs and is the
+fallback: point `ai_lab_whisper_url` at `http://192.168.10.42:9000`.
 
 ## Daily use
 

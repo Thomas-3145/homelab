@@ -1,10 +1,11 @@
-# Runbook — Proxmox Backup Server on pve1 (with R2 offsite)
+# Runbook — Proxmox Backup Server (with R2 offsite)
 
-Brings PBS back online as a VM on pve1 and wires it into the 3-2-1 backup plan:
+Brings PBS back online as a VM (built on pve1, on pve3 since 2026-11-29 — see
+`pve1-decommission.md`) and wires it into the 3-2-1 backup plan:
 PBS holds the **local** backup datastore; a Cloudflare R2 S3 endpoint is the
 **offsite** copy. Path A (IaC): Terraform VM + Ansible config.
 
-## Why pve1
+## Why pve1 (history)
 
 A backup datastore is a years-long continuous write load, so the deciding factor
 was SSD endurance rather than free space or CPU load (measured 2026-08-23):
@@ -28,7 +29,7 @@ decision is unchanged.)
 ## Status
 
 **Moved to pve3 2026-11** when pve1 was sold — see `pve1-decommission.md`. The
-"Why pve1" reasoning below is history.
+"Why pve1" reasoning above is history.
 
 Steps 1–3 completed 2026-08-23: VM 110 on pve1, PBS 4.2.5 running, datastore
 `vm-backup` mounted on `/dev/vdb` (295 GB), prune/GC/verify jobs active, SSH
@@ -36,7 +37,7 @@ hardened to 22456, Tailscale up (`100.76.99.47`). **Remaining: steps 4–6.**
 
 ## Prerequisites
 
-- pve1 live (3-node quorum) — ✅
+- Proxmox cluster quorate (3 nodes then; 2 since 2026-11-29) — ✅
 - R2 credentials ready. **Rotate the R2 token first** (it was in cleartext once —
   see memory `todo-rotate-r2-token`) and do both in one go: bucket `homelab-backups`,
   region `auto`, endpoint `https://<accountid>.r2.cloudflarestorage.com`.
@@ -176,7 +177,7 @@ Create a backup job (Datacenter → Backup) targeting the PBS storage.
 Two traps hit on 2026-08-23:
 
 - **The Storage dropdown defaults to `local`.** A job created without changing it
-  writes VM images to `/var/lib/vz/dump` on each node — pve1 has ~55 GB free there,
+  writes VM images to `/var/lib/vz/dump` on each node — pve1 had ~55 GB free there,
   so six k3s VMs would fill it. Verify with `grep storage /etc/pve/jobs.cfg` after
   creating the job; the Storage column in the Backup list shows it too.
 - **An old `pbs-daily` job from the RPi5 era was still present**, disabled but with
@@ -185,7 +186,7 @@ Two traps hit on 2026-08-23:
   Removed.
 
 Storage is cluster-wide, but the *job* runs per node — expect one vzdump task on
-each of pve1/pve2/pve3.
+each node (pve2/pve3; pve1 too before it was sold).
 
 Scope decided
 2026-08-23: **k3s VMs + service configs only** — the arr-stack media disk (532 GB of

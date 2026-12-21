@@ -1,0 +1,25 @@
+# ArgoCD's own Ingresses (UI + GitHub webhook). Until 2026-12 these were applied
+# by hand and tracked by nothing; this app adopts them in place.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd-ingress
+  namespace: argocd
+  annotations:
+    # After cert-manager-config (wave 2), which provides the letsencrypt-prod ClusterIssuer.
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Thomas-3145/homelab.git
+    path: kubernetes/infrastructure/argocd
+    targetRevision: main
+    directory:
+      include: ingress.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true

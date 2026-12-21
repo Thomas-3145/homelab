@@ -73,10 +73,15 @@ pve1 must be empty (`qm list` shows nothing) and powered off before this — it
 must never rejoin with its old config.
 
 ```bash
-ssh root@pve1 'shutdown -h now'
-ssh root@pve2 'pvecm delnode pve1 && rm -rf /etc/pve/nodes/pve1'
+ssh root@pve1 'tailscale logout; shutdown -h now'
+ssh root@pve2 'pvecm delnode pve1; rm -rf /etc/pve/nodes/pve1'
+ssh root@pve2 'pvesm set vmdata --nodes pve2,pve3'   # storage.cfg still listed pve1
+ssh root@pve2 'sed -i "/^pve1[ ,]/d; /^192\.168\.10\.11[ ,]/d" /etc/pve/priv/known_hosts'
 ssh root@pve2 'pvecm status'   # Expected votes: 2, Quorate: Yes
 ```
+
+`delnode` prints `Could not kill node (error = CS_ERR_NOT_EXIST)` when the node is
+already off — expected, the removal still goes through. Done 2026-11-29.
 
 Then: remove pve1 from the Tailscale admin console, and drop its entries from
 `~/.ssh/known_hosts`.
@@ -86,6 +91,8 @@ Then: remove pve1 from the Tailscale admin console, and drop its entries from
 Boot pve1 into the HP BIOS (F10) → Security → **Secure Erase** on both NVMe
 drives. The boot disk holds corosync keys, SSH host keys, the Tailscale identity
 and the PVE API certificates.
+
+Done 2026-11-30 differently: both disks were zero-filled instead of Secure Erase.
 
 ## Running on two nodes
 

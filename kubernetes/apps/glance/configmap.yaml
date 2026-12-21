@@ -28,7 +28,7 @@ data:
       positive-color: 145 45 55
       negative-color: 0 70 70
 
-    # Reused by the three Proxmox host widgets below. Each host runs `glances -w`
+    # Reused by the two Proxmox host widgets below. Each host runs `glances -w`
     # on port 61208 (ansible/roles/glances) with no auth — LAN only, never
     # exposed through the tunnel. The v4 API splits the metrics across endpoints,
     # so one widget = one main request (load) plus four concurrent subrequests.
@@ -62,7 +62,7 @@ data:
           {{ $diskTotal := div ($root.Float "size") 1073741824.0 }}
 
           {{/* "Package id 0" is the Intel coretemp package sensor and exists on
-                all three hosts — verified against /api/4/sensors. */}}
+                both hosts — verified against /api/4/sensors. */}}
           {{ $temp := 0.0 }}
           {{ range $sensors.JSON.Array "@this" }}
             {{ if eq (.String "label") "Package id 0" }}{{ $temp = .Float "value" }}{{ end }}
@@ -270,20 +270,6 @@ data:
                 hour-format: 24h
 
               - <<: *pve-host
-                title: pve1
-                title-url: https://192.168.10.11:8006
-                url: http://192.168.10.11:61208/api/4/load
-                subrequests:
-                  mem:
-                    url: http://192.168.10.11:61208/api/4/mem
-                  fs:
-                    url: http://192.168.10.11:61208/api/4/fs
-                  sensors:
-                    url: http://192.168.10.11:61208/api/4/sensors
-                  uptime:
-                    url: http://192.168.10.11:61208/api/4/uptime
-
-              - <<: *pve-host
                 title: pve2
                 title-url: https://192.168.10.12:8006
                 url: http://192.168.10.12:61208/api/4/load
@@ -355,10 +341,6 @@ data:
                 title: Nät & hostar
                 cache: 1m
                 sites:
-                  - title: pve1
-                    url: https://192.168.10.11:8006
-                    allow-insecure: true
-                    icon: di:proxmox
                   - title: pve2
                     url: https://192.168.10.12:8006
                     allow-insecure: true
