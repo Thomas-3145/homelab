@@ -121,6 +121,9 @@
   no_log: true
   notify: Restart NUT
 
+- name: Restart NUT before using the new password
+  ansible.builtin.meta: flush_handlers
+
 - name: Set UPS low-battery thresholds (server)
   # upsrw writes to the UPS itself, so this is only idempotent by way of the
   # changed_when check below — read the value back and only report a change if
