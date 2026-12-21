@@ -4,7 +4,9 @@ services:
     container_name: gatus
     restart: unless-stopped
     ports:
-      - "8888:8080"
+      # Bind to LAN addresses only: Docker DNAT bypasses the firewall zones, WAN included
+      - "192.168.8.1:8888:8080"
+      - "192.168.10.1:8888:8080"
     volumes:
       - ./config:/config
     cap_add:
