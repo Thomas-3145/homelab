@@ -43,4 +43,4 @@ spec:
 
   # Pinned, not a `channel:` — the upgrade must be a reviewable git diff, not
   # something that fires because upstream published a release.
-  version: v1.35.5+k3s1
+  version: v1.35.12+k3s1

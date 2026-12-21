@@ -7,4 +7,4 @@
 # kubernetes/infrastructure/system-upgrade-controller/.
 #
 # Keep in sync with the `version:` field of both Plan CRDs in that directory.
-k3s_version: "v1.35.5+k3s1"
+k3s_version: "v1.35.12+k3s1"
