@@ -30,8 +30,9 @@ spec:
   serviceAccountName: system-upgrade
 
   # Evening window, deliberately disjoint from kured's 02:00-05:00 reboot window
-  # (kubernetes/infrastructure/argocd/applications/kured.yaml). Belt and braces:
-  # kured also refuses to reboot while any upgrade job pod exists.
+  # (kubernetes/infrastructure/argocd/applications/kured.yaml). This is what keeps
+  # two control-plane nodes from going down at once: kured's blockingPodSelector
+  # only sees upgrade pods on its own node.
   window:
     days: [su, mo, tu, we, th, fr, sa]
     startTime: "21:00"

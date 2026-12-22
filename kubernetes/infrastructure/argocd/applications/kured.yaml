@@ -32,14 +32,15 @@ spec:
           forceReboot: false
           drainTimeout: "10m"
 
-          # Interlock with system-upgrade-controller: its upgrade jobs also drain
-          # nodes. Without this, kured could reboot one control-plane node while
-          # an upgrade job holds another — two of three CP nodes down at once is
-          # etcd quorum loss. kured stands down while any upgrade job runs.
+          # Do not reboot a node while an upgrade job runs on it. kured only checks
+          # pods on its own node, so this does NOT stop it from rebooting one
+          # control-plane node while another is being upgraded (etcd quorum loss).
+          # The separate windows prevent that: upgrades run 21:00-01:00 (see
+          # system-upgrade-controller/plan-*.yaml). Keep them apart.
           #
           # Existence selector on the plan label, NOT upgrade.cattle.io/controller:
           # the controller's own Deployment pod carries that one permanently, which
-          # would block kured forever. Only job pods get upgrade.cattle.io/plan.
+          # would block reboots of its node forever. Only job pods get upgrade.cattle.io/plan.
           blockingPodSelector:
             - upgrade.cattle.io/plan
 
