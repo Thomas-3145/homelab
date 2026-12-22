@@ -15,6 +15,8 @@ ai_lab_llm_models:
   - "{{ ai_lab_lecture_model }}"
   - "{{ ai_lab_embedding_model }}"
   - "{{ ai_lab_tagging_model }}"
+  - "{{ ai_lab_karakeep_embedding_model }}"
+  - "{{ ai_lab_karakeep_image_model }}"
 
 # Small model for short, structured, latency-sensitive calls from other services —
 # currently Karakeep's bookmark tagging (kubernetes/apps/karakeep/web.yaml), which
@@ -34,6 +36,14 @@ ai_lab_llm_models:
 # of this LXC would have dropped it and Karakeep's tagging would have started
 # failing with no obvious cause.
 ai_lab_tagging_model: "granite4.1:8b"
+
+# Karakeep's semantic search. Multilingual, unlike nomic-embed-text below, which
+# missed Swedish queries. Keep in step with EMBEDDING_TEXT_MODEL in
+# kubernetes/apps/karakeep/web.yaml.
+ai_lab_karakeep_embedding_model: "embeddinggemma"
+
+# Karakeep's image tagging. Keep in step with INFERENCE_IMAGE_MODEL in the same file.
+ai_lab_karakeep_image_model: "gemma3:4b"
 
 # The model ~/dev/lecture-assistant runs against this Ollama, for live classification
 # and answering of spoken questions during a lecture. Listed here because it was a
