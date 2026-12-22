@@ -56,7 +56,7 @@ spec:
                 memory: 1536Mi
                 cpu: 100m
               limits:
-                memory: 2Gi
+                memory: 3Gi
                 cpu: 500m
         alertmanager:
           alertmanagerSpec:
