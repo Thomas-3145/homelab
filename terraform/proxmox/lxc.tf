@@ -45,7 +45,7 @@ resource "proxmox_virtual_environment_container" "arr_stack" {
   mount_point {
     path   = "/mnt/media"
     volume = var.vm_datastore
-    size   = "500G"
+    size   = "700G"
   }
 
   cpu {
