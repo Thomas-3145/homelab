@@ -27,7 +27,7 @@ spec:
         - name: glance
           # Not published on ghcr.io — Docker Hub is the only registry for this
           # project.
-          image: docker.io/glanceapp/glance:v0.8.5
+          image: docker.io/glanceapp/glance:v0.8.8
           ports:
             - containerPort: 8080
           securityContext:

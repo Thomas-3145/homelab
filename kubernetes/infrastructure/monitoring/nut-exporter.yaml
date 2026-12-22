@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: nut-exporter
-          image: docker.io/druggeri/nut_exporter:3.2
+          image: docker.io/druggeri/nut_exporter:3.3.0
           args:
             # pve2 — the NUT server moved here from pve3 around 2026-08-31
             # (it holds the UPS USB link). This still pointed at pve3, which

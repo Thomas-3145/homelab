@@ -27,7 +27,7 @@ spec:
           # raw JSON. Templating (and the built-in alertmanager template) needs
           # a newer server; verified against the live v2.11 that ?template= is
           # silently ignored.
-          image: docker.io/binwiederhier/ntfy:v2.26.0
+          image: docker.io/binwiederhier/ntfy:v2.38.4
           args: ["serve"]
           env:
             - name: NTFY_BASE_URL
