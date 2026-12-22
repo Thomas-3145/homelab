@@ -38,8 +38,8 @@ hardened to 22456, Tailscale up (`100.76.99.47`). **Remaining: steps 4–6.**
 ## Prerequisites
 
 - Proxmox cluster quorate (3 nodes then; 2 since 2026-11-29) — ✅
-- R2 credentials ready. **Rotate the R2 token first** (it was in cleartext once —
-  see memory `todo-rotate-r2-token`) and do both in one go: bucket `homelab-backups`,
+- R2 credentials ready. Create a separate R2 token for PBS; do not reuse Velero's
+  (rotated 2026-12-22): bucket `homelab-backups`,
   region `auto`, endpoint `https://<accountid>.r2.cloudflarestorage.com`.
 
 ## 1. Debian 13 template on pve1
@@ -141,14 +141,14 @@ sudo passwd root
 
 ## 4. Offsite: S3 endpoint → Cloudflare R2
 
-PBS 4.x native S3 backend. **Installed version is 4.2.5**, and
+PBS 4.x native S3 backend. **Installed version is 4.2.16** (since 2026-12-22), and
 `proxmox-backup-manager datastore create --help` exposes `--backend`, so native
 S3-backed datastores are supported on this build. Then in the PBS UI
 **Configuration → S3 Endpoints** (or CLI), add R2:
 
 - Endpoint: `https://<accountid>.r2.cloudflarestorage.com`
 - Region: `auto`, path-style addressing (R2 requirement)
-- Bucket: `homelab-backups`, Access key / Secret: the rotated R2 token
+- Bucket: `homelab-backups`, Access key / Secret: the PBS R2 token
 
 Then either back the `vm-backup` datastore with the S3 endpoint, or add a **sync job**
 that pushes `vm-backup` to R2 on a schedule. If native S3 is unstable on your version,

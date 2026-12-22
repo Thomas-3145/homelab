@@ -124,7 +124,7 @@ ansible-playbook -i ansible/inventory/hosts.yaml ansible/playbooks/k3s/install.y
 
 # 3. Bootstrap ArgoCD — it takes it from there
 # Prerequisite: ArgoCD itself is installed, with the KSOPS patches in
-# kubernetes/infrastructure/argocd/patches/. That step is not documented yet.
+# kubernetes/infrastructure/argocd/patches/ — see docs/runbooks/argocd-upgrade.md.
 kubectl apply -f kubernetes/bootstrap/   # kube-vip + root-app; no kustomization
 ```
 

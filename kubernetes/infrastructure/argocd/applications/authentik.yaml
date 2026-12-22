@@ -10,6 +10,8 @@ spec:
   source:
     repoURL: https://charts.goauthentik.io
     chart: authentik
+    # Upgrade one release at a time: 2026.2 -> 2026.5 -> 2026.8 -> 2026.11.
+    # Set the Base URL system setting on 2026.8 first; 2026.11 will not start without it.
     targetRevision: 2026.2.3
     helm:
       releaseName: authentik
