@@ -60,9 +60,17 @@ spec:
 
             # --- Local inference via Ollama on ai-lab (LXC 201, .41) ---
             # Verified reachable from this network on 2026-08-21.
-            - name: OLLAMA_BASE_URL
-              value: http://192.168.10.41:11434
-            # MUST be set whenever OLLAMA_BASE_URL is. The default is an OpenAI
+            # Ollama's OpenAI-compatible API, not OLLAMA_BASE_URL. The native client
+            # sets num_ctx to exactly INFERENCE_CONTEXT_LENGTH, and Karakeep counts
+            # tokens with another tokenizer. A long text then overshoots, and Ollama
+            # drops the START of the prompt: the tag list and rules. A book got 32
+            # invented tags that way (2026-12-22).
+            - name: OPENAI_BASE_URL
+              value: http://192.168.10.41:11434/v1
+            # Placeholder, not a secret: must be non-empty, Ollama ignores it.
+            - name: OPENAI_API_KEY
+              value: ollama
+            # MUST be set whenever OPENAI_BASE_URL is. The default is an OpenAI
             # model name, which Ollama rejects, and the only symptom is tags
             # never appearing.
             # granite4.1:8b, not qwen3:8b. Both produce good tags, but qwen3 is a
@@ -75,11 +83,11 @@ spec:
             # — this is a 6x speedup, not a bug fix.
             - name: INFERENCE_TEXT_MODEL
               value: granite4.1:8b
-            # Default is 2048 — too small to fit an article, which produces
-            # vague tags from a truncated page. At 8192 a long PDF hit the 300 s
-            # timeout below; at 4096 a 633-page book takes 120 s (2026-12-22).
+            # Must stay well below Ollama's own window on ai-lab (4096, its default),
+            # see above. Raising both costs time: ~8000 tokens hit the 300 s timeout
+            # below, 3500 takes 120 s.
             - name: INFERENCE_CONTEXT_LENGTH
-              value: "4096"
+              value: "3500"
             # Default is 30s. ai-lab unloads models when idle, so the first
             # request after a pause pays a cold model load on E-cores.
             - name: INFERENCE_JOB_TIMEOUT_SEC
