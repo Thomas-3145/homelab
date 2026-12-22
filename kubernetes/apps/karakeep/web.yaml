@@ -76,9 +76,10 @@ spec:
             - name: INFERENCE_TEXT_MODEL
               value: granite4.1:8b
             # Default is 2048 — too small to fit an article, which produces
-            # vague tags from a truncated page.
+            # vague tags from a truncated page. At 8192 a long PDF hit the 300 s
+            # timeout below; at 4096 a 633-page book takes 120 s (2026-12-22).
             - name: INFERENCE_CONTEXT_LENGTH
-              value: "8192"
+              value: "4096"
             # Default is 30s. ai-lab unloads models when idle, so the first
             # request after a pause pays a cold model load on E-cores.
             - name: INFERENCE_JOB_TIMEOUT_SEC
