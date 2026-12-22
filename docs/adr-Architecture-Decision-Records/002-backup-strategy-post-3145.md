@@ -8,6 +8,15 @@ Accepted for **Stage 1** (protect irreplaceable data, no hardware). Stage 2 (cap
 full VM restore) is deliberately deferred until storage prices normalise — it is a
 convenience, not a prerequisite.
 
+> **Update 2026-12-22 — what was actually built.** The text below describes 2026-08-02.
+>
+> - **Velero → Cloudflare R2** runs nightly and has included volume data since 2026-09-02
+>   (file system backup). It covers Ghost and Vaultwarden, so the goal of Stage 1 is met,
+>   with Velero instead of a separate job. R2 credentials were rotated 2026-12-22.
+> - **PBS** is VM 110, on pve3 since 2026-11-29. It backs up LXC 200–202 and has no off-site
+>   copy. It runs inside the cluster it protects, which this ADR advises against.
+> - **Still open:** a Velero restore has never been tested.
+
 ## Context
 
 ### What happened

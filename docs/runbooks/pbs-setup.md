@@ -31,9 +31,10 @@ decision is unchanged.)
 **Moved to pve3 2026-11** when pve1 was sold — see `pve1-decommission.md`. The
 "Why pve1" reasoning above is history.
 
-Steps 1–3 completed 2026-08-23: VM 110 on pve1, PBS 4.2.5 running, datastore
+Steps 1–3, 5 and 6 completed 2026-08-23: VM 110 (then on pve1), PBS running, datastore
 `vm-backup` mounted on `/dev/vdb` (295 GB), prune/GC/verify jobs active, SSH
-hardened to 22456, Tailscale up (`100.76.99.47`). **Remaining: steps 4–6.**
+hardened to 22456, Tailscale up (`100.76.99.47`). **Remaining: step 4,
+the off-site copy.** Current version: 4.2.16 (2026-12-22).
 
 ## Prerequisites
 
@@ -42,20 +43,20 @@ hardened to 22456, Tailscale up (`100.76.99.47`). **Remaining: steps 4–6.**
   (rotated 2026-12-22): bucket `homelab-backups`,
   region `auto`, endpoint `https://<accountid>.r2.cloudflarestorage.com`.
 
-## 1. Debian 13 template on pve1
+## 1. Debian 13 template
 
-PBS needs Debian (not the Ubuntu 9000 template). Build VMID 9002 **on pve1** so the
-Terraform clone is same-node:
+PBS needs Debian (not the Ubuntu 9000 template). VMID 9002 already exists on pve3, which is
+Terraform's `template_node`. To rebuild it:
 
 ```bash
-scp scripts/create-debian-template.sh root@pve1:/tmp/
-ssh root@pve1 'bash /tmp/create-debian-template.sh'   # creates template 9002
+scp scripts/create-debian-template.sh root@pve3:/tmp/
+ssh root@pve3 'bash /tmp/create-debian-template.sh'   # creates template 9002
 ```
 
 ## 2. Provision the VM (Terraform)
 
 `service_vms.pbs` is already defined in `terraform/proxmox/terraform.tfvars`
-(pve1, 192.168.10.30, 2 vCPU / 4 GB / 20 GB boot + 300 GB datastore disk on virtio1).
+(pve3, 192.168.10.30, 2 vCPU / 4 GB / 20 GB boot + 300 GB datastore disk on virtio1).
 
 ```bash
 cd terraform/proxmox
@@ -188,14 +189,14 @@ Two traps hit on 2026-08-23:
 Storage is cluster-wide, but the *job* runs per node — expect one vzdump task on
 each node (pve2/pve3; pve1 too before it was sold).
 
-Scope decided
-2026-08-23: **k3s VMs + service configs only** — the arr-stack media disk (532 GB of
-already-compressed media) dedupes poorly and would blow past the 300 GB datastore.
-App data is covered separately by Velero.
+Scope since 2026-09-01: **LXC 200, 201 and 202** (arr-stack, ai-lab, whisper), as ADR-002
+says the k3s VMs can be rebuilt from code. Until then the job covered the six k3s VMs.
+arr-stack's media disk has `backup=0`: already-compressed media dedupes poorly and would
+blow past the 300 GB datastore. App data is covered separately by Velero.
 
 ## 6. Verify (close the DR gap)
 
-- A backup job completes and appears in the `vm-backup` datastore.
-- The verify job passes.
-- The R2 bucket receives objects (offsite copy exists).
-- Do a **test restore** of one VM — that's the actual DR-test (`todo-dr-and-ups`).
+- A backup job completes and appears in the `vm-backup` datastore. ✅ 2026-08-23
+- The verify job passes. ✅ 2026-08-23
+- The R2 bucket receives objects (offsite copy exists). **Not done — needs step 4.**
+- Do a **test restore** of one VM. ✅ 2026-08-23: VM 106 restored to a new VMID and booted.

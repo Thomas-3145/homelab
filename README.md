@@ -54,7 +54,7 @@ and it's the work I want to do.
 | **Storage** | Longhorn (distributed block storage) |
 | **Observability** | Prometheus, Grafana, Loki, Alloy, Alertmanager |
 | **Security** | SOPS + KSOPS, cert-manager (Let's Encrypt), Authentik (SSO) |
-| **Backups** | Velero → Cloudflare R2 (S3-compatible) |
+| **Backups** | Velero → Cloudflare R2 (S3-compatible), Proxmox Backup Server for LXCs |
 
 ---
 
@@ -88,7 +88,7 @@ and it's the work I want to do.
               ┌───────────────────────────────┐
               │      GL.iNet Flint 2          │
               │  OpenWrt · AdGuard · Tailscale│
-              │  cloudflared · ntfy · Gatus   │
+              │  cloudflared · Gatus          │
               └───────────┬───────────────────┘
                           │  VLAN 10 (192.168.10.0/24)
                   ┌───────┴────────┐
@@ -97,7 +97,7 @@ and it's the work I want to do.
                       │        │
         ┌─────────────┴──┐ ┌───┴────────────┐
         │   pve2         │ │   pve3         │   2× HP EliteDesk
-        │   Ultra5       │ │   i5-11500T    │   Proxmox VE 9.2
+        │   Ultra5       │ │   i5-11500T    │   Proxmox VE 9.3
         │   64GB · UPS   │ │   64GB         │   (pve1 sold 2026-11)
         ├────────────────┤ ├────────────────┤
         │ cp-01      .21 │ │ cp-03      .23 │   k3s HA control plane
@@ -117,10 +117,12 @@ This repo isn't meant to be copy-pasted — it's built around specific hardware.
 
 ```bash
 # 1. Provision VMs
-cd terraform/proxmox && terraform apply
+(cd terraform/proxmox && terraform apply)
 
 # 2. Configure nodes and install k3s
-ansible-playbook -i ansible/inventory/hosts.yaml ansible/playbooks/k3s/install.yaml
+cd ansible   # ansible.cfg is only read from here
+ansible-playbook -i inventory/hosts.yaml playbooks/site.yaml
+cd ..
 
 # 3. Bootstrap ArgoCD — it takes it from there
 # Prerequisite: ArgoCD itself is installed, with the KSOPS patches in
@@ -140,7 +142,9 @@ homelab/
 │   ├── bootstrap/         # ArgoCD root app (App of Apps)
 │   ├── infrastructure/    # Core cluster components
 │   └── apps/              # Applications
-└── docs/                  # ADRs and roadmap
+├── router/                # cloudflared and Gatus on the edge router
+├── scripts/               # Helper and validation scripts
+└── docs/                  # ADRs, runbooks and roadmap
 ```
 
 ## Roadmap

@@ -1,8 +1,12 @@
 # Runbook — Study pipeline (Whisper + local LLM)
 
 Turns recorded lectures into study material: transcript, summary, key points and
-exam questions. Whisper and the LLM both run in ai-lab on pve2, driven from the
-workstation by helpers in `~/dev/dotfiles/zsh/.zshrc`.
+exam questions. Whisper and the LLM both run in ai-lab on pve2.
+
+> **2026-12-22:** the workstation helpers (`studieplugg-lecture-allt`, `studieplugg-lecture`,
+> `studieplugg-get`) were removed from the dotfiles 2026-11-26. The server side is still in
+> `ansible/roles/ai_lab/`. To use the helpers again, restore `zsh/modules/studieplugg.zsh`
+> from the parent of dotfiles commit `9d03e1b`.
 
 Every number below was measured on 2026-08-03/04. Where a setting looks wrong, it is
 almost certainly deliberate — the "obvious" faster choice was tried and reverted.
@@ -37,8 +41,7 @@ called `Föreläsning 7.mp4` will **not** be copied for `F7` — rename it `F7_d
 The slide PDF is optional but worth having: it grounds terminology and fixes what
 Whisper mishears.
 
-The helpers pin LXC 201 to the P-cores (host CPUs `0-5`) for the duration of a run and
-release it back to the E-cores afterwards.
+LXC 201 is pinned to the P-cores (host CPUs `0-5`).
 
 ## Settings that are load-bearing
 
@@ -78,6 +81,9 @@ single-pass with `VISION_SLIDES=0` as the control first — one variable at a ti
 
 ## Live lectures
 
+> The directory below no longer exists on the workstation (checked 2026-12-22).
+> `zoom-live-transcribe.sh` is kept in `homelab-hardware/configuration/ai/`.
+
 Two scripts in `~/studier/sommarkurser/grundämnen/inspelning/`, run in separate
 terminals: `zoom-live-transcribe.sh` captures Zoom audio to a growing transcript, and
 `question-watch.sh` follows it, spots questions the lecturer asks and answers them
@@ -92,9 +98,9 @@ from the course material. See the README there.
 - **Ansible can report `failed=1` and still look applied.** Always verify the
   deployed script on the box afterwards.
 - **`pct exec` gives no login shell** — use the full path, `/usr/local/bin/...`.
-- **Never run 8 threads against the E-core cpuset (`6-13`)**: reproducibly 0.22 tok/s
-  generation, ~50x worse than 6 threads on the same cores, with normal prefill.
-  Unexplained.
+- **Never let the thread count exceed the cpuset.** Generation collapses to well under
+  1 tok/s. Explained in
+  [ADR-003](../adr-Architecture-Decision-Records/003-llm-inference-tuning-ai-lab.md).
 - `/tmp` is cleared on boot; scripts must not assume a previous run left files there.
 
 ## Related

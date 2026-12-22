@@ -2,6 +2,11 @@
 
 > Detailed implementation plan for building a production-ready homelab from scratch
 
+> **How to read this:** the task sections are the original plan, kept as a record. The code
+> samples (IP addresses, provider syntax, Raspberry Pi nodes) do not match today's setup. The
+> **Status** lines are current as of 2026-12-22. For how things work now, see the
+> [README](../README.md) and the code.
+
 ## Project Goals
 
 1. **Learning**: Hands-on experience with modern DevOps tools and practices
@@ -519,11 +524,9 @@ spec:
 
 ## Fase 4: Backup & Storage
 
-> ⚠️ **This phase has regressed — see Status at the end.** Everything in 4.1–4.3 ran on
-> "Media Pi" (`3145`), decommissioned 2026-05. Garage, Velero and PBS went with it and
-> nothing replaced them. Verified 2026-08-02: no Velero or Garage manifests exist in
-> `kubernetes/`, and no PBS VM is defined in Terraform. Sections 4.1–4.3 are kept as a
-> record of what was built, not as current state. Rebuild plan:
+> **Rebuilt — see Status at the end.** Everything in 4.1–4.3 ran on "Media Pi" (`3145`),
+> decommissioned 2026-05, and is kept as a record of the first version. Velero now backs up
+> straight to Cloudflare R2, and PBS runs as a VM on pve3. Garage was not replaced. Background:
 > [ADR-002](adr-Architecture-Decision-Records/002-backup-strategy-post-3145.md).
 
 **Goal**: Complete backup infrastructure before migrating critical applications
@@ -570,14 +573,16 @@ Added PDBs (`maxUnavailable: 1`) for: Prometheus, Grafana, Alertmanager, Loki, i
 - Unused VMs: autostart disabled (lab VM, study VM)
 
 ### Success Criteria
-- ❌ ~~Garage running as S3-compatible backup target~~ — gone with 3145 (2026-05)
-- ❌ ~~Velero backing up all namespaces nightly~~ — gone with 3145 (2026-05)
-- ❌ ~~3-2-1 backup strategy fully operational~~ — **no backup exists today**
+- ❌ ~~Garage running as S3-compatible backup target~~ — gone with 3145 (2026-05), replaced by R2
+- ✅ Velero backing up the cluster nightly to R2, volume data included since 2026-09-02
+- ✅ PBS backing up LXC 200–202 nightly (since 2026-08-23)
+- ⏳ PBS off-site copy to R2
+- ⏳ Velero restore test
 - ✅ Resource limits on all monitoring pods
 - ✅ PDBs protecting critical services during node drains
 - ✅ Proxmox stability issues resolved
 
-### Status: ⚠️ REGRESSED — was complete, then undone by the 3145 decommission
+### Status: ✅ REBUILT — off-site copy of PBS and a Velero restore test remain
 ### Blog Posts: "Backing Up Kubernetes with Garage and Velero", "Velero Schedules, ServiceMonitors, and Keeping Dashboards in Git"
 
 ---
@@ -605,12 +610,12 @@ Added PDBs (`maxUnavailable: 1`) for: Prometheus, Grafana, Alertmanager, Loki, i
 - Verify Velero backup includes Vaultwarden data
 
 ### Success Criteria
-- ⏳ Ghost blog accessible via HTTPS on k3s
-- ⏳ Vaultwarden running with automated backups
-- ⏳ All apps deployed via GitOps
-- ⏳ Velero backing up application data
+- ✅ Ghost blog accessible via HTTPS on k3s
+- ✅ Vaultwarden running with automated backups
+- ✅ All apps deployed via GitOps
+- ✅ Velero backing up application data
 
-### Status: ⏳ NEXT UP
+### Status: ✅ COMPLETE
 ### Blog Post: "Deploying Apps on Kubernetes"
 
 ---
@@ -626,8 +631,8 @@ Added PDBs (`maxUnavailable: 1`) for: Prometheus, Grafana, Alertmanager, Loki, i
 - Grafana at grafana.3145.blog with Let's Encrypt TLS
 - Cluster Overview dashboard stored as ConfigMap in Git
 
-#### 6.2 Loki + Promtail (Log Aggregation)
-- Loki SingleBinary mode, Promtail as DaemonSet
+#### 6.2 Loki + Alloy (Log Aggregation)
+- Loki SingleBinary mode, Alloy as DaemonSet (replaced Promtail 2026-09-02)
 - Logs queryable via Grafana
 
 #### 6.3 Alerting (Alertmanager → ntfy)
@@ -640,8 +645,8 @@ Alerts configured:
 #### 6.4 ServiceMonitors
 - cert-manager, Longhorn, Velero metrics flowing to Prometheus
 
-#### 6.5 Renovate — Automated Dependency Updates (TODO)
-- ⏳ Configure `renovate.json` for Helm chart and image version bumps
+#### 6.5 Renovate — Automated Dependency Updates
+- ✅ Configure `renovate.json5` for Helm chart and image version bumps
 - ⏳ Auto-merge for patch updates, PR for minor/major
 
 #### 6.6 Kubernetes Network Policies (TODO)
@@ -655,16 +660,20 @@ Alerts configured:
 - ✅ Grafana accessible with dashboards
 - ✅ Alerts configured and tested (Alertmanager → ntfy)
 - ✅ Historical data retained for analysis
-- ✅ Loki + Promtail for log aggregation
-- ⏳ Renovate for automated updates
+- ✅ Loki + Alloy for log aggregation
+- ✅ Renovate configured (`renovate.json5`)
 - ⏳ Network Policies enforcing namespace isolation
 
-### Status: ✅ COMPLETE (Renovate + Network Policies remaining)
+### Status: ✅ COMPLETE (Network Policies remaining)
 ### Blog Post: "Monitoring Kubernetes with Prometheus & Grafana"
 
 ---
 
 ## Fase 7: CI/CD Pipeline (gitlab.com + Self-Hosted Runner in k3s)
+
+> **Changed:** a GitLab Runner runs since 2026 as LXC 203 on pve3 with the Docker executor, for
+> the school project. It is deliberately not in k3s; the reasons are in `terraform/proxmox/lxc.tf`.
+> The rest of this phase, as planned below, has not been built.
 
 **Goal**: Complete CI/CD pipeline demonstrating the full delivery chain: code → build → test → push image → GitOps deploy
 
@@ -892,17 +901,17 @@ Use Kubernetes node affinity:
 
 ## Future Enhancements
 
-**Proxmox host hardening (pve1, pve3):**
-- [ ] **Ansible role for Proxmox hosts**: Create `roles/proxmox_host` targeting `physical_hosts` group — SSH port 22456, password auth disabled, fail2ban, unattended-upgrades, Tailscale. Currently done manually per host.
-- [ ] **node-exporter on pve1**: Run `ansible-playbook -i inventory/hosts.yaml playbooks/node-exporter.yaml --limit pve1` after SSH hardening is applied and inventory updated to port 22456.
+**Proxmox hosts (pve2, pve3):**
+- [x] **Ansible role for Proxmox hosts**: `roles/proxmox` — key-only SSH, fail2ban, unattended-upgrades, kernel pin. SSH stays on port 22 because the Proxmox nodes use it between themselves.
+- [ ] **Third Proxmox node (AM5)**: replaces pve1, sold 2026-11. Afterwards, relabel the Longhorn zones.
 
 **After core phases:**
 - [ ] **Backstage**: Developer portal — single pane of glass for all services, docs, and infrastructure. High CV value but heavy to run on a homelab.
 - [ ] **Velero GFS-style retention**: Replace single daily schedule with three schedules (daily 14d TTL, weekly 90d TTL, monthly 365d TTL) to mirror PBS grandfather-father-son retention strategy
 - [ ] **Descheduler**: Automatically rebalances pods across nodes when resource usage drifts (fixes the CP-01 84% RAM problem without manual pod deletions)
 - [ ] **Trivy Operator**: In-cluster vulnerability scanning of container images and manifests, results visible in Grafana
-- [ ] **Tailscale on all k3s nodes**: Install via Ansible so pods can reach Tailscale IPs from any node
-- [ ] **Cloudflared GitOps**: Migrate from `--token` to `credentials-file` + local config.yaml
+- [x] **Tailscale on all k3s nodes**: Install via Ansible so pods can reach Tailscale IPs from any node
+- [ ] **Cloudflared GitOps**: the tunnel is managed in the Cloudflare dashboard, and `router/cloudflared/config.yaml` is only a mirror. A locally managed tunnel means creating a new one and repointing DNS
 - [ ] Service mesh (Istio/Linkerd)
 - [ ] Multi-cluster GitOps
 - [ ] Advanced observability (Tempo for tracing)
@@ -927,5 +936,5 @@ Use Kubernetes node affinity:
 
 ---
 
-**Last Updated**: 2026-03-26
-**Current Phase**: Fase 5 (Ghost & Vaultwarden migration to k3s)
+**Last Updated**: 2026-12-22
+**Current Phase**: Fases 1–6 are done apart from the open items above; 7–9 have not started as planned

@@ -8,17 +8,17 @@ type(scope): description
 
 ## Types
 
-| Type | When | Release |
-|------|------|---------|
-| `feat` | New functionality | minor (1.x.0) |
-| `fix` | Bug fix | patch (1.0.x) |
-| `docs` | Documentation only | no release |
-| `refactor` | Code change, no new feature or fix | no release |
-| `chore` | Maintenance, deps, config | no release |
-| `ci` | CI/CD changes | no release |
-| `test` | Adding or updating tests | no release |
+| Type | When |
+|------|------|
+| `feat` | New functionality |
+| `fix` | Bug fix |
+| `docs` | Documentation only |
+| `refactor` | Code change, no new feature or fix |
+| `chore` | Maintenance, deps, config |
+| `ci` | CI/CD changes |
+| `test` | Adding or updating tests |
 
-Add `!` after type for breaking changes: `feat!:` → major (x.0.0)
+Add `!` after type for breaking changes: `feat!:`
 
 ## Scopes
 
@@ -34,17 +34,16 @@ test(terraform): add validation for VM config
 docs: update roadmap with phase 4
 refactor: rename .yml files to .yaml
 chore(deps): bump ingress-nginx to 4.12
-ci: add release workflow
-feat!: migrate from Traefik to ingress-nginx (major bump!)
-
+ci: add gitleaks to the lint workflow
+feat!: migrate from Traefik to ingress-nginx
 ```
 
 ## What happens on push
 
-1. Push to `main` triggers semantic-release
-2. Commits are analyzed — only `feat` and `fix` create a new release
-3. CHANGELOG.md is updated automatically
-4. A GitHub release + git tag is created
+1. GitHub Actions runs `.github/workflows/lint.yaml`: Terraform, yamllint, ansible-lint, kubeconform, Kustomize render, gitleaks and Trivy
+2. ArgoCD syncs changes under `kubernetes/` to the cluster — it does not wait for CI
+
+There are no automated releases; semantic-release was removed.
 
 ## Pre-commit hooks
 
@@ -54,3 +53,5 @@ Hooks run automatically on every commit:
 - **End of file** — ensures newline at end
 - **YAML lint** — validates YAML files
 - **Terraform fmt** — auto-formats .tf files
+- **Gitleaks** — blocks secrets
+- **Kustomize render** — builds and schema-checks every overlay when `kubernetes/` changes
