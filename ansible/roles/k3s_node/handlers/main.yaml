@@ -9,3 +9,9 @@
   ansible.builtin.systemd:
     name: "{{ 'k3s' if inventory_hostname in groups['k3s_control_plane'] else 'k3s-agent' }}"
     state: restarted
+
+# Applies the networkd drop-in to the running system without reconfiguring eth0.
+- name: Clear eth0 DNS servers
+  ansible.builtin.command:
+    argv: [resolvectl, dns, eth0, ""]
+  changed_when: true

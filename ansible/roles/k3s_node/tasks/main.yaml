@@ -17,6 +17,44 @@
   ansible.builtin.hostname:
     name: "{{ inventory_hostname }}"
 
+# These VMs inherited MagicDNS (100.100.100.100) from the Proxmox host through
+# cloud-init, and CoreDNS forwards to every resolver the node lists. When the
+# nodes' Tailscale keys expired (2026-12-22), MagicDNS answered SERVFAIL and half
+# of all uncached lookups from pods failed. An empty DNS= clears the link's list,
+# leaving the global resolvers set by the common role. CoreDNS reads the list
+# only at pod start: kubectl -n kube-system rollout restart deploy/coredns
+- name: Ensure the eth0 networkd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/network/10-netplan-eth0.network.d
+    state: directory
+    mode: "0755"
+  tags: node-dns
+
+- name: Drop the DNS servers inherited from the Proxmox host
+  ansible.builtin.copy:
+    dest: /etc/systemd/network/10-netplan-eth0.network.d/dns.conf
+    content: |
+      # The VM inherited MagicDNS (100.100.100.100) from the Proxmox host via cloud-init.
+      # Empty DNS= clears it, leaving the global resolvers.
+      [Network]
+      DNS=
+    mode: "0644"
+  notify: Clear eth0 DNS servers
+  tags: node-dns
+
+- name: Read Tailscale preferences
+  ansible.builtin.command: tailscale debug prefs
+  register: k3s_node_tailscale_prefs
+  changed_when: false
+  check_mode: false
+  tags: node-dns
+
+- name: Keep Tailscale from adding MagicDNS back
+  ansible.builtin.command: tailscale set --accept-dns=false
+  when: (k3s_node_tailscale_prefs.stdout | from_json).CorpDNS
+  changed_when: true
+  tags: node-dns
+
 # Per-node labels, taints and disabled components, set via the `k3s_node_labels` /
 # `k3s_node_taints` / `k3s_node_disable` inventory vars. k3s reads
 # /etc/rancher/k3s/config.yaml on start and reconciles all three from it, so this

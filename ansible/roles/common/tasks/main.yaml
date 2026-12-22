@@ -171,8 +171,12 @@
   changed_when: false
   failed_when: false
 
+# k3s nodes run with accept-dns=false (see the k3s_node role), and `tailscale up`
+# refuses to run unless every non-default preference is repeated.
 - name: Connect to Tailscale
-  ansible.builtin.command: tailscale up --authkey {{ vault_tailscale_authkey }}
+  ansible.builtin.command: >-
+    tailscale up --authkey {{ vault_tailscale_authkey }}
+    {{ '--accept-dns=false' if inventory_hostname in groups['k3s_control_plane'] + groups['k3s_workers'] else '' }}
   register: common_tailscale_up
   when: common_tailscale_status.rc != 0
   changed_when: common_tailscale_status.rc != 0

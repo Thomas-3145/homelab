@@ -46,6 +46,12 @@ resource "proxmox_virtual_environment_vm" "k3s_control_plane" {
   }
 
   initialization {
+    # Without this the guest inherits MagicDNS from the Proxmox host — see the
+    # services resource below.
+    dns {
+      servers = ["1.1.1.1", "8.8.8.8"]
+    }
+
     ip_config {
       ipv4 {
         address = "${each.value.ip}/24"
@@ -117,6 +123,12 @@ resource "proxmox_virtual_environment_vm" "k3s_workers" {
   }
 
   initialization {
+    # Without this the guest inherits MagicDNS from the Proxmox host — see the
+    # services resource below.
+    dns {
+      servers = ["1.1.1.1", "8.8.8.8"]
+    }
+
     ip_config {
       ipv4 {
         address = "${each.value.ip}/24"
