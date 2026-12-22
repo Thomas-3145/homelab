@@ -1,8 +1,8 @@
 creation_rules:
   - path_regex: ansible/.*\.sops\.yaml$
     age: >-
-      age19fpxtk9nspxlukvn7jff2g2z0vy62kedrp6hcada28s2mjxrgfeqp8azln
+      age18dzwuwsxkl4vdcz73u9p5d64te3dxl5jdeqmr679jmevpnsjhugszck0sk
   - path_regex: \.sops\.yaml$
     encrypted_regex: "^(data|stringData)$"
     age: >-
-      age19fpxtk9nspxlukvn7jff2g2z0vy62kedrp6hcada28s2mjxrgfeqp8azln
+      age18dzwuwsxkl4vdcz73u9p5d64te3dxl5jdeqmr679jmevpnsjhugszck0sk
