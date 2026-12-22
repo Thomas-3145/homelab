@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: vikunja
-          image: docker.io/vikunja/vikunja:2.4.0
+          image: docker.io/vikunja/vikunja:2.9.1
           env:
             - name: VIKUNJA_SERVICE_PUBLICURL
               value: https://vikunja.3145.blog/

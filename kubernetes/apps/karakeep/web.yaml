@@ -22,7 +22,7 @@ spec:
       # non-root work rather than worked around.
       containers:
         - name: karakeep
-          image: ghcr.io/karakeep-app/karakeep:0.33.2
+          image: ghcr.io/karakeep-app/karakeep:0.36.0
           env:
             # DON'T CHANGE — the volume mount below is what relocates the data.
             - name: DATA_DIR
