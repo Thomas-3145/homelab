@@ -12,11 +12,15 @@ spec:
     chart: authentik
     # Upgrade one release at a time: 2026.2 -> 2026.5 -> 2026.8 -> 2026.11.
     # Set the Base URL system setting on 2026.8 first; 2026.11 will not start without it.
-    targetRevision: 2026.2.3
+    targetRevision: 2026.5.6
     helm:
       releaseName: authentik
       valuesObject:
         global:
+          # Critical fixes (GHSA-55mc-jpww-xm3p, GHSA-hp5v-fgcf-jhrh) came after the last
+          # 2026.5 chart. Remove this when moving to chart 2026.8.7 or later.
+          image:
+            tag: "2026.5.10"
           envFrom:
             - secretRef:
                 name: authentik-secrets
@@ -47,20 +51,6 @@ spec:
               limits:
                 memory: 512Mi
                 cpu: 500m
-
-        redis:
-          enabled: true
-          master:
-            persistence:
-              storageClass: longhorn
-              size: 1Gi
-            resources:
-              requests:
-                memory: 32Mi
-                cpu: 10m
-              limits:
-                memory: 128Mi
-                cpu: 100m
 
         # Brought back up 2026-08-20 to serve as SSO in front of the public apps.
         # The ingress lives in kubernetes/infrastructure/authentik/ingress.yaml

@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: stirling-pdf
-          image: docker.io/stirlingtools/stirling-pdf:2.8.0
+          image: docker.io/stirlingtools/stirling-pdf:2.14.3
           env:
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:MaxMetaspaceSize=256m"
