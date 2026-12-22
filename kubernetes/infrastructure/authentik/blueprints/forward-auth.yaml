@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+# Apps without a login of their own, put behind authentik by ingress-nginx.
+# ArgoCD's own OIDC provider was created by hand and is not here.
+version: 1
+metadata:
+  name: homelab-forward-auth
+entries:
+  - model: authentik_providers_proxy.proxyprovider
+    id: longhorn-provider
+    identifiers:
+      name: Longhorn
+    attrs:
+      mode: forward_single
+      external_host: https://longhorn.3145.blog
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+  - model: authentik_core.application
+    id: longhorn-app
+    identifiers:
+      slug: longhorn
+    attrs:
+      name: Longhorn
+      provider: !KeyOf longhorn-provider
+  # Without a binding every authentik user gets in.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf longhorn-app
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+    attrs:
+      order: 0
+      enabled: true
+  # Replaces the whole provider list: a second forward-auth app must be added here too.
+  - model: authentik_outposts.outpost
+    identifiers:
+      managed: goauthentik.io/outposts/embedded
+    attrs:
+      providers:
+        - !KeyOf longhorn-provider
+      config:
+        authentik_host: https://auth.3145.blog

@@ -62,6 +62,23 @@ spec:
           annotations:
             cert-manager.io/cluster-issuer: letsencrypt-prod
             gethomepage.dev/enabled: "false"
+            # The Longhorn UI has no login. Every request is checked by authentik, see
+            # infrastructure/authentik/blueprints/forward-auth.yaml. If authentik is
+            # down (its database is on Longhorn), go around it:
+            #   kubectl -n longhorn-system port-forward svc/longhorn-frontend 8080:80
+            nginx.ingress.kubernetes.io/auth-url: http://authentik-server.authentik.svc.cluster.local/outpost.goauthentik.io/auth/nginx
+            nginx.ingress.kubernetes.io/auth-signin: https://longhorn.3145.blog/outpost.goauthentik.io/start?rd=$scheme://$http_host$escaped_request_uri
+            nginx.ingress.kubernetes.io/auth-response-headers: Set-Cookie
+            nginx.ingress.kubernetes.io/auth-proxy-set-headers: longhorn-system/longhorn-auth-headers
+        extraObjects:
+          # How authentik knows which app the check is for.
+          - apiVersion: v1
+            kind: ConfigMap
+            metadata:
+              name: longhorn-auth-headers
+              namespace: longhorn-system
+            data:
+              X-Forwarded-Host: longhorn.3145.blog
   destination:
     server: https://kubernetes.default.svc
     namespace: longhorn-system

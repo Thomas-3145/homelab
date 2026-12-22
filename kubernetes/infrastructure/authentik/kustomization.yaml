@@ -3,6 +3,17 @@ kind: Kustomization
 
 resources:
   - ingress.yaml
+  - outpost-ingress.yaml
+
+# Mounted into the worker by blueprints.configMaps in applications/authentik.yaml,
+# which needs a fixed name.
+configMapGenerator:
+  - name: authentik-blueprints
+    namespace: authentik
+    files:
+      - blueprints/forward-auth.yaml
+    options:
+      disableNameSuffixHash: true
 
 generators:
   - ksops-generator.yaml

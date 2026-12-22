@@ -24,6 +24,10 @@ spec:
         authentik:
           log_level: info
 
+        blueprints:
+          configMaps:
+            - authentik-blueprints
+
         postgresql:
           enabled: true
           auth:
