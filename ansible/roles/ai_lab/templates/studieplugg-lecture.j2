@@ -30,7 +30,7 @@ VISION_WIDTH="${VISION_WIDTH:-{{ ai_lab_vision_width }}}"
 src="/opt/ai-lab/inbox/${NAME}"
 [[ -d "${src}" ]] || { echo "Hittar ingen inbox-mapp: ${src}"; exit 1; }
 out="/opt/ai-lab/out/${NAME}"; mkdir -p "${out}"
-work="/opt/ai-lab/work/${NAME}-$(date +%s)"; mkdir -p "${work}"
+mkdir -p /opt/ai-lab/work; work="$(mktemp -d /opt/ai-lab/work/lecture.XXXXXX)"
 
 # Results are written to ${work} and moved when complete, so a failed run never
 # replaces earlier output. An error or empty answer from Ollama stops the script.

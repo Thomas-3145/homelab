@@ -7,7 +7,7 @@ Ansible handles everything between Terraform provisioning and k3s being ready â€
 | Role | Applied to | Purpose |
 |---|---|---|
 | `common` | All VMs and LXCs | DNS, SSH hardening (port 22456, no password auth), fail2ban, unattended-upgrades, Tailscale |
-| `k3s_node` | Control plane + workers | Kernel modules, sysctl tuning, Longhorn dependencies |
+| `k3s_node` | Control plane + workers | Swap off, hostname, node DNS, k3s `config.yaml`, Longhorn data disk |
 | `node_exporter` | pve2, pve3 | Prometheus metrics exporter (k3s nodes get theirs from kube-prometheus-stack) |
 | `glances` | pve2, pve3 | Host stats for the Homepage dashboard |
 | `proxmox` | pve2, pve3 | Host-level hardening (SSH, NIC fixes, kernel pins, power limit), opt-in NUT and Tailscale |

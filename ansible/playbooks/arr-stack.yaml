@@ -68,18 +68,23 @@
       loop:
         - 22456
         - 22
+      # Needed even with --tags: these tasks set up the connection.
+      tags: always
 
     - name: Fail if neither SSH port is reachable
       ansible.builtin.fail:
         msg: "arr-stack ({{ ansible_host }}) is not reachable on port 22 or 22456."
       when: arr_ssh_probe.results | selectattr('failed', 'equalto', false) | list | length == 0
+      tags: always
 
     - name: Select the first reachable SSH port
       ansible.builtin.set_fact:
         ansible_port: "{{ arr_ssh_probe.results | selectattr('failed', 'equalto', false) | map(attribute='item') | first }}"
+      tags: always
 
     - name: Gather facts now that the SSH port is known
       ansible.builtin.setup:
+      tags: always
 
   roles:
     - common

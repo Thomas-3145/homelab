@@ -1,6 +1,6 @@
 services:
   jellyfin:
-    image: jellyfin/jellyfin:latest
+    image: jellyfin/jellyfin:10.11.11
     container_name: jellyfin
     restart: unless-stopped
     # GPU render node is group-owned by render (gid 993) / video (gid 44),
@@ -27,7 +27,7 @@ services:
       - arr
 
   sonarr:
-    image: linuxserver/sonarr:latest
+    image: linuxserver/sonarr:4.0.19.2979-ls316
     container_name: sonarr
     restart: unless-stopped
     environment:
@@ -45,7 +45,7 @@ services:
       - arr
 
   radarr:
-    image: linuxserver/radarr:latest
+    image: linuxserver/radarr:6.2.1.10461-ls308
     container_name: radarr
     restart: unless-stopped
     environment:
@@ -61,7 +61,7 @@ services:
       - arr
 
   prowlarr:
-    image: linuxserver/prowlarr:latest
+    image: linuxserver/prowlarr:2.4.0.5397-ls151
     container_name: prowlarr
     restart: unless-stopped
     environment:
@@ -76,7 +76,7 @@ services:
       - arr
 
   qbittorrent:
-    image: linuxserver/qbittorrent:latest
+    image: linuxserver/qbittorrent:5.2.2_v2.0.13-ls464
     container_name: qbittorrent
     restart: unless-stopped
     environment:
@@ -96,7 +96,7 @@ services:
       - arr
 
   bazarr:
-    image: linuxserver/bazarr:latest
+    image: linuxserver/bazarr:v1.5.6-ls352
     container_name: bazarr
     restart: unless-stopped
     environment:
@@ -115,7 +115,7 @@ services:
   # subtitle is found, Whisper transcribes the audio track into a perfectly synced
   # SRT. CPU-based (faster_whisper) — fast enough on pve2's 14-core Ultra 5.
   whisper:
-    image: onerahmet/openai-whisper-asr-webservice:latest
+    image: onerahmet/openai-whisper-asr-webservice:v1.9.1
     container_name: whisper
     restart: unless-stopped
     environment:
@@ -132,7 +132,7 @@ services:
       - arr
 
   flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.0
     container_name: flaresolverr
     restart: unless-stopped
     environment:
@@ -144,7 +144,7 @@ services:
       - arr
 
   seerr:
-    image: ghcr.io/seerr-team/seerr:latest
+    image: ghcr.io/seerr-team/seerr:v3.3.0
     container_name: seerr
     init: true
     restart: unless-stopped
@@ -159,7 +159,7 @@ services:
       - arr
 
   recyclarr:
-    image: ghcr.io/recyclarr/recyclarr:latest
+    image: ghcr.io/recyclarr/recyclarr:8.3.2
     container_name: recyclarr
     user: "1000:1000"
     restart: unless-stopped

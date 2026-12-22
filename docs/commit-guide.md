@@ -55,3 +55,4 @@ Hooks run automatically on every commit:
 - **Terraform fmt** — auto-formats .tf files
 - **Gitleaks** — blocks secrets
 - **Kustomize render** — builds and schema-checks every overlay when `kubernetes/` changes
+- **Ansible lint** — runs when `ansible/` changes

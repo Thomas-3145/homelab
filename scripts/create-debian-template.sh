@@ -21,7 +21,11 @@ fi
 
 echo "==> Downloading Debian 13 genericcloud image"
 mkdir -p "$(dirname "$IMG")"
-[ -f "$IMG" ] || wget -O "$IMG" "$IMG_URL"
+if [ ! -f "$IMG" ]; then
+  # Renamed only when complete, so an aborted download is never reused.
+  wget -O "$IMG.part" "$IMG_URL"
+  mv "$IMG.part" "$IMG"
+fi
 
 echo "==> Creating VM $VMID"
 qm create "$VMID" \

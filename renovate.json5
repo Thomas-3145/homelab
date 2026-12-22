@@ -1,6 +1,8 @@
 // Renovate config — automated dependency PRs for this repo.
 // Requires the Mend Renovate GitHub App to be installed on the repo:
 // https://github.com/apps/renovate
+// Not active as of 2026-12-23: it has never opened a PR here. Until the app is
+// installed, every version in this repo is bumped by hand.
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
@@ -92,6 +94,12 @@
       description: 'Majors can contain migrations (authentik DB, Longhorn engine, kube-prometheus CRDs) — flag clearly, never automerge',
       matchUpdateTypes: ['major'],
       labels: ['major-upgrade'],
+      automerge: false,
+    },
+    {
+      description: 'authentik must be upgraded one release at a time, and its chart bundles PostgreSQL (see applications/authentik.yaml)',
+      matchDatasources: ['helm'],
+      matchPackageNames: ['authentik'],
       automerge: false,
     },
     {

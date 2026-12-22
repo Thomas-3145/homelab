@@ -32,7 +32,7 @@ CHUNK_WORDS="${CHUNK_WORDS:-3000}"
 KEEP_ALIVE="${KEEP_ALIVE:-15m}"   # keep the model loaded between chunk calls within one run
 
 ts="$(date +%Y%m%d-%H%M%S)"
-work="/opt/ai-lab/work/${ts}"; mkdir -p "${work}"
+mkdir -p /opt/ai-lab/work; work="$(mktemp -d "/opt/ai-lab/work/${ts}.XXXXXX")"
 
 # Results are written to ${work} and moved when complete, so a failed run never
 # replaces earlier output. An error or empty answer from Ollama stops the script.

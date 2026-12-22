@@ -147,14 +147,57 @@ spec:
                     annotations:
                       summary: "Longhorn disk usage critical on {{ $labels.node }}"
                       description: "Longhorn disk on {{ $labels.node }} is {{ $value | humanizePercentage }} full."
-                  - alert: LonghornVolumedegraded
-                    expr: longhorn_volume_robustness == 2
+                  # One series per state, each 0 or 1. The old rule compared with 2 and
+                  # could never fire.
+                  - alert: LonghornVolumeFaulted
+                    expr: longhorn_volume_robustness{state="faulted"} == 1
+                    for: 2m
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted"
+                      description: "Volume {{ $labels.volume }} has no usable replica."
+                  - alert: LonghornVolumeDegraded
+                    expr: longhorn_volume_robustness{state="degraded"} == 1
                     for: 5m
                     labels:
                       severity: warning
                     annotations:
-                      summary: "Longhorn volume {{ $labels.volume }} is degraded"
-                      description: "Volume {{ $labels.volume }} has degraded robustness."
+                      summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded"
+                      description: "Volume {{ $labels.volume }} is missing at least one replica."
+              - name: ups-alerts
+                rules:
+                  - alert: UPSOnBattery
+                    expr: network_ups_tools_ups_status{flag="OB"} == 1
+                    for: 1m
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "UPS is running on battery"
+                      description: "The UPS has been on battery for at least a minute. NUT shuts the hosts down if the battery runs low."
+                  - alert: UPSLowBattery
+                    expr: network_ups_tools_ups_status{flag="LB"} == 1
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "UPS battery is low"
+                      description: "The UPS reports a low battery. If mains power is out, the hosts are about to shut down."
+                  - alert: UPSReplaceBattery
+                    expr: network_ups_tools_ups_status{flag="RB"} == 1
+                    for: 1h
+                    labels:
+                      severity: warning
+                    annotations:
+                      summary: "UPS battery needs replacing"
+                      description: "The UPS reports that its battery is worn out."
+                  - alert: UPSMetricsMissing
+                    expr: absent(network_ups_tools_ups_status)
+                    for: 15m
+                    labels:
+                      severity: warning
+                    annotations:
+                      summary: "UPS is not being monitored"
+                      description: "No UPS status for 15 minutes. Check nut-server on pve2 and the nut-exporter pod."
               - name: velero-alerts
                 rules:
                   - alert: VeleroBackupFailed

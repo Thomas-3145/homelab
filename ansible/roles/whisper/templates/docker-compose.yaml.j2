@@ -3,7 +3,7 @@ services:
   # competing with the LLM for the only DDR5 host. Reached by the studieplugg
   # pipeline on ai-lab at http://192.168.10.42:{{ whisper_port }}/asr.
   whisper-large:
-    image: onerahmet/openai-whisper-asr-webservice:latest
+    image: onerahmet/openai-whisper-asr-webservice:v1.9.1
     container_name: whisper-large
     restart: unless-stopped
     environment:

@@ -1,6 +1,6 @@
 ---
 # Installs a HA k3s cluster with embedded etcd across 3 control plane nodes.
-# Run: ansible-playbook -i inventory/hosts.yaml playbooks/install-k3s.yaml
+# Run: ansible-playbook -i inventory/hosts.yaml playbooks/k3s/install.yaml
 #
 # Play 1: Bootstrap first node with --cluster-init (creates etcd cluster)
 # Play 2: Join remaining nodes to the cluster via token
@@ -52,6 +52,7 @@
         INSTALL_K3S_EXEC: "server --disable=traefik --disable=servicelb"
         K3S_URL: "https://192.168.10.100:6443"
         K3S_TOKEN: "{{ hostvars['k3s-cp-01'].k3s_token }}"
+      no_log: true
 
     - name: Wait for k3s API
       ansible.builtin.wait_for:

@@ -107,7 +107,7 @@ services:
   # (~45 GB) is pulled by Ansible. KEEP_ALIVE=0 unloads the model after each run so it
   # doesn't hold ~45 GB of RAM idle.
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.31.1
     container_name: ollama
     restart: unless-stopped
     environment:
@@ -223,7 +223,8 @@ services:
   # immediately after the first start. Bound to the LAN address only, never published
   # through cloudflared; reach it from outside over Tailscale.
   open-webui:
-    image: ghcr.io/open-webui/open-webui:main
+    # The main build that was running on 2026-12-23, newer than v0.11.0.
+    image: ghcr.io/open-webui/open-webui:git-01f4282
     container_name: open-webui
     restart: unless-stopped
     environment:

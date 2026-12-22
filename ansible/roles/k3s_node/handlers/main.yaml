@@ -10,6 +10,18 @@
     name: "{{ 'k3s' if inventory_hostname in groups['k3s_control_plane'] else 'k3s-agent' }}"
     state: restarted
 
+# prepare.yaml takes one control plane node at a time. Without this wait the next
+# etcd member could restart before this one is back, and quorum would be lost.
+- name: Wait for the local API server to be ready
+  ansible.builtin.command: k3s kubectl --server=https://127.0.0.1:6443 --request-timeout=5s get --raw /readyz
+  listen: Restart k3s
+  register: k3s_node_readyz
+  until: k3s_node_readyz.rc == 0
+  retries: 30
+  delay: 5
+  changed_when: false
+  when: inventory_hostname in groups['k3s_control_plane']
+
 # Applies the networkd drop-in to the running system without reconfiguring eth0.
 - name: Clear eth0 DNS servers
   ansible.builtin.command:
