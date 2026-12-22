@@ -1,6 +1,6 @@
 ---
 # Joins worker nodes to an existing k3s cluster as agents.
-# Run: ansible-playbook -i inventory/hosts.yaml playbooks/join-workers.yaml
+# Run: ansible-playbook -i inventory/hosts.yaml playbooks/k3s/join-workers.yaml
 #
 # Play 1: Fetch the join token from the first control plane node
 # Play 2: Prepare and join worker nodes
@@ -15,10 +15,12 @@
       ansible.builtin.slurp:
         src: /var/lib/rancher/k3s/server/node-token
       register: node_token_raw
+      no_log: true
 
     - name: Store token as fact
       ansible.builtin.set_fact:
         k3s_token: "{{ node_token_raw.content | b64decode | trim }}"
+      no_log: true
 
 # --- Play 2: Join workers ---------------------------------------------------
 - name: Join worker nodes

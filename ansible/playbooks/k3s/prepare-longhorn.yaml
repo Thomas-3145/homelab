@@ -1,6 +1,6 @@
 ---
 # Installs Longhorn prerequisites on all k3s nodes.
-# Run: ansible-playbook -i inventory/hosts.yaml playbooks/prepare-longhorn.yaml
+# Run: ansible-playbook -i inventory/hosts.yaml playbooks/k3s/prepare-longhorn.yaml
 
 - name: Install Longhorn prerequisites
   hosts: k3s_control_plane:k3s_workers

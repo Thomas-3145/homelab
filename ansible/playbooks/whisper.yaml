@@ -64,6 +64,8 @@
       become: false
       register: whisper_ssh_probe
       ignore_errors: true
+      # wait_for is skipped under --check, which would always select 22456.
+      check_mode: false
       loop:
         - 22456
         - 22

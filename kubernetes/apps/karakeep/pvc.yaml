@@ -6,6 +6,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: karakeep-data
   namespace: karakeep
+  annotations:
+    # Removing this file from git must not delete the data (reclaimPolicy is Delete).
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce
@@ -21,6 +24,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: karakeep-meilisearch
   namespace: karakeep
+  annotations:
+    # Removing this file from git must not delete the data (reclaimPolicy is Delete).
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce

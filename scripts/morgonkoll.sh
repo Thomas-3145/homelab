@@ -106,7 +106,7 @@ if last=$(kubectl get backups.velero.io -n velero --sort-by=.metadata.creationTi
   esac
   (( age_h > 26 )) && bad "latest backup is ${age_h}h old — schedule not running?"
 else
-  warn "no Velero backups found (or CRD missing)"
+  bad "no Velero backups found (or CRD missing)"
 fi
 
 echo

@@ -81,22 +81,6 @@ misconfigurations:
 
   - id: KSV-0014
     paths:
-      - "apps/it-tools/deployment.yaml"
-    statement: >-
-      it-tools ships nginx running as root on :80. Going non-root and read-only
-      means rebuilding on an unprivileged nginx base (pid file, cache and temp
-      paths all move). Tracked with the non-root images work.
-    expired_at: 2027-03-01
-
-  - id: KSV-0118
-    paths:
-      - "apps/it-tools/deployment.yaml"
-    statement: >-
-      Same nginx-as-root blocker as KSV-0014 above.
-    expired_at: 2027-03-01
-
-  - id: KSV-0014
-    paths:
       - "apps/karakeep/web.yaml"
     statement: >-
       The karakeep image entrypoint is /init (s6-overlay), which needs root and

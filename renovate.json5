@@ -45,7 +45,7 @@
       // tags them `kustomize/vX.Y.Z`, hence extractVersion.
       customType: 'regex',
       description: 'kustomize pin in the lint workflow',
-      managerFilePatterns: ['^\\.github/workflows/lint\\.yaml$'],
+      managerFilePatterns: ['.github/workflows/lint.yaml'],
       matchStrings: ['KUSTOMIZE_VERSION:\\s*(?<currentValue>v\\S+)'],
       datasourceTemplate: 'github-releases',
       depNameTemplate: 'kubernetes-sigs/kustomize',
@@ -54,7 +54,7 @@
     {
       customType: 'regex',
       description: 'kubeconform pin in the lint workflow',
-      managerFilePatterns: ['^\\.github/workflows/lint\\.yaml$'],
+      managerFilePatterns: ['.github/workflows/lint.yaml'],
       matchStrings: ['KUBECONFORM_VERSION:\\s*(?<currentValue>v\\S+)'],
       datasourceTemplate: 'github-releases',
       depNameTemplate: 'yannh/kubeconform',
@@ -64,10 +64,18 @@
       // which the pre-commit manager updates separately.
       customType: 'regex',
       description: 'gitleaks pin in the lint workflow',
-      managerFilePatterns: ['^\\.github/workflows/lint\\.yaml$'],
+      managerFilePatterns: ['.github/workflows/lint.yaml'],
       matchStrings: ['GITLEAKS_VERSION:\\s*(?<currentValue>v\\S+)'],
       datasourceTemplate: 'github-releases',
       depNameTemplate: 'gitleaks/gitleaks',
+    },
+    {
+      customType: 'regex',
+      description: 'ansible-lint pin in the lint workflow',
+      managerFilePatterns: ['.github/workflows/lint.yaml'],
+      matchStrings: ['ANSIBLE_LINT_VERSION:\\s*(?<currentValue>\\S+)'],
+      datasourceTemplate: 'pypi',
+      depNameTemplate: 'ansible-lint',
     },
   ],
   packageRules: [

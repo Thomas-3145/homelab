@@ -38,6 +38,14 @@ repos:
         files: ^kubernetes/
         pass_filenames: false
 
+      # Same command as CI. Uses the ansible-lint on PATH.
+      - id: ansible-lint
+        name: Ansible lint
+        entry: bash -c 'cd ansible && ansible-lint -c .ansible-lint .'
+        language: system
+        files: ^ansible/
+        pass_filenames: false
+
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.0.0
     hooks:

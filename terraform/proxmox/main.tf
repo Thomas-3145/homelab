@@ -244,8 +244,12 @@ resource "proxmox_virtual_environment_vm" "services" {
   # services resource had a permanent one-line diff, which meant `terraform plan`
   # was never clean — and a plan that is never clean cannot be used to spot real
   # drift, because the real drift drowns in the noise.
+  #
+  # prevent_destroy: PBS lives here, and its datastore disk is the only copy of the
+  # LXC backups. Remove it temporarily to delete a service VM on purpose.
   lifecycle {
-    ignore_changes = [initialization, clone]
+    prevent_destroy = true
+    ignore_changes  = [initialization, clone]
   }
 
   provisioner "local-exec" {

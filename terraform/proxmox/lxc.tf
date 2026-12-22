@@ -57,6 +57,9 @@ resource "proxmox_virtual_environment_container" "arr_stack" {
   }
 
   lifecycle {
+    # Holds the media volume, which has no backup.
+    prevent_destroy = true
+
     # template_file_id is only used at creation and can't be read back after an
     # import, so it would otherwise force replacement of the live container.
     ignore_changes = [initialization, operating_system]

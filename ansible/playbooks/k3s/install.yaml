@@ -29,11 +29,13 @@
       ansible.builtin.slurp:
         src: /var/lib/rancher/k3s/server/node-token
       register: node_token_raw
+      no_log: true
 
     # Store as fact so Play 2 can access it via hostvars
     - name: Store token as fact
       ansible.builtin.set_fact:
         k3s_token: "{{ node_token_raw.content | b64decode | trim }}"
+      no_log: true
 
 # --- Play 2: Join remaining servers ---------------------------------------
 - name: Join remaining servers
@@ -65,21 +67,16 @@
       ansible.builtin.slurp:
         src: /etc/rancher/k3s/k3s.yaml
       register: kubeconfig_raw
-
-    - name: Save kubeconfig locally
-      ansible.builtin.copy:
-        content: "{{ kubeconfig_raw.content | b64decode }}"
-        dest: ~/.kube/config
-        mode: "0600"
-      delegate_to: localhost
-      become: false
+      no_log: true
 
     # k3s writes 127.0.0.1 in kubeconfig, replace with the kube-vip control-plane VIP
     # so kubectl survives any single control-plane node going down
-    - name: Replace localhost with control plane VIP
-      ansible.builtin.replace:
-        path: ~/.kube/config
-        regexp: '127\.0\.0\.1'
-        replace: '192.168.10.100'
+    - name: Save kubeconfig locally
+      ansible.builtin.copy:
+        content: "{{ kubeconfig_raw.content | b64decode | replace('127.0.0.1', '192.168.10.100') }}"
+        dest: ~/.kube/config
+        mode: "0600"
+        backup: true  # the file may hold contexts for other clusters
       delegate_to: localhost
       become: false
+      no_log: true

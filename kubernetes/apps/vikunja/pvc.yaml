@@ -3,6 +3,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: vikunja-data
   namespace: vikunja
+  annotations:
+    # Removing this file from git must not delete the data (reclaimPolicy is Delete).
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce

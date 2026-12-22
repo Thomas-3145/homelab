@@ -165,14 +165,27 @@ spec:
                     annotations:
                       summary: "Velero backup failed"
                       description: "Schedule daily-cluster failed a backup in the last 2 hours."
+                  # Counted separately from failures. Usually one volume or database dump
+                  # is missing from an otherwise good backup.
+                  - alert: VeleroBackupPartiallyFailed
+                    expr: increase(velero_backup_partial_failure_total{schedule="daily-cluster"}[2h]) > 0
+                    for: 5m
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "Velero backup is incomplete"
+                      description: "Schedule daily-cluster ended as PartiallyFailed. Run `velero backup logs` on the latest backup."
+                  # absent(): without it, a missing metric gives no result and never alerts.
                   - alert: VeleroBackupMissing
-                    expr: time() - velero_backup_last_successful_timestamp{schedule="daily-cluster"} > 90000
+                    expr: >-
+                      time() - velero_backup_last_successful_timestamp{schedule="daily-cluster"} > 90000
+                      or absent(velero_backup_last_successful_timestamp{schedule="daily-cluster"})
                     for: 30m
                     labels:
                       severity: warning
                     annotations:
                       summary: "No successful Velero backup in 25 hours"
-                      description: "Schedule daily-cluster has not completed a successful backup in over 25 hours."
+                      description: "Schedule daily-cluster has not completed a successful backup in over 25 hours, or Velero's metrics are missing."
               - name: cert-alerts
                 rules:
                   - alert: CertificateExpiringSoon

@@ -1,8 +1,12 @@
 ---
 collections:
   - name: community.sops
+    version: 2.5.2
   - name: community.general
+    version: 14.1.0
   # Used by roles/common (authorized_key) and roles/pbs (mount).
   - name: ansible.posix
+    version: 2.2.2
   # Used by roles/arr_stack, roles/ai_lab, roles/whisper (docker_compose_v2).
   - name: community.docker
+    version: 5.4.2

@@ -32,6 +32,9 @@ src="/opt/ai-lab/inbox/${NAME}"
 out="/opt/ai-lab/out/${NAME}"; mkdir -p "${out}"
 work="/opt/ai-lab/work/${NAME}-$(date +%s)"; mkdir -p "${work}"
 
+# Results are written to ${work} and moved when complete, so a failed run never
+# replaces earlier output. An error or empty answer from Ollama stops the script.
+#
 # think:false is required for reasoning models. qwen3.6 otherwise puts its
 # chain-of-thought in a separate `thinking` field and only writes `response` once it
 # has finished — the reduce step filled all 8192 context tokens with deliberation and
@@ -40,7 +43,7 @@ work="/opt/ai-lab/work/${NAME}-$(date +%s)"; mkdir -p "${work}"
 ollama_gen() {
   jq -n --arg m "${MODEL}" --arg p "$1" --arg ka "${KEEP_ALIVE}" --argjson ctx "${NUM_CTX}" --argjson nt "${NUM_THREAD}" \
     '{model:$m, prompt:$p, stream:false, keep_alive:$ka, think:false, options:{num_ctx:$ctx, num_thread:$nt}}' \
-  | curl -s --max-time 0 "${OLLAMA}/api/generate" -d @- | jq -r '.response'
+  | curl -sSf --max-time 0 "${OLLAMA}/api/generate" -d @- | jq -er '.response | select(length > 0)'
 }
 
 # Same, but attaches the rendered slides. Only the final summary gets images — the
@@ -52,7 +55,7 @@ ollama_gen_vision() {
     '{model:$m, prompt:$p, stream:false, keep_alive:$ka, think:false,
       options:{num_ctx:$ctx, num_thread:$nt}}
      + (if ($im[0] | length) > 0 then {images: $im[0]} else {} end)' \
-  | curl -s --max-time 0 "${OLLAMA}/api/generate" -d @- | jq -r '.response'
+  | curl -sSf --max-time 0 "${OLLAMA}/api/generate" -d @- | jq -er '.response | select(length > 0)'
 }
 
 # 1. Transcribe each part in sorted order, concatenate into one transcript.
@@ -62,7 +65,7 @@ transcript="${out}/transkript.txt"
 if [[ -s "${transcript}" && "${FORCE_TRANSCRIBE:-0}" != "1" ]]; then
   echo "[lecture] återanvänder befintligt transkript (FORCE_TRANSCRIBE=1 gör om)"
 else
-  : > "${transcript}"
+  : > "${work}/transkript.txt"
   mapfile -t parts < <(find "${src}" -maxdepth 1 -type f \
     \( -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.webm' -o -iname '*.mp3' \
        -o -iname '*.m4a' -o -iname '*.wav' -o -iname '*.opus' \) | sort)
@@ -70,10 +73,11 @@ else
   for f in "${parts[@]}"; do
     echo "[lecture] transkriberar $(basename "${f}") …"
     { printf '### %s\n' "$(basename "${f}")"
-      curl -s --max-time 0 -F "audio_file=@${f}" \
+      curl -sSf --max-time 0 -F "audio_file=@${f}" \
         "${WHISPER}/asr?task=transcribe&output=txt&language=${LANG_CODE}"
-      printf '\n' ; } >> "${transcript}"
+      printf '\n' ; } >> "${work}/transkript.txt"
   done
+  mv "${work}/transkript.txt" "${transcript}"
 fi
 
 # 2. Optional slide PDF → reference text (grounds the summary)
@@ -132,7 +136,7 @@ if (( words <= CHUNK_WORDS )); then
 ${final_tail}${ref_block}${vision_note}
 
 Transkript:
-$(cat "${transcript}")" > "${out}/sammanfattning.md"
+$(cat "${transcript}")" > "${work}/sammanfattning.md"
 else
   echo "[lecture] lång föreläsning (${words} ord) → map-reduce …"
   mkdir -p "${work}/chunks"
@@ -158,8 +162,10 @@ $(cat "${c}")"
 ${final_tail}${ref_block}${vision_note}
 
 Delsammanfattningar:
-$(cat "${partials}")" > "${out}/sammanfattning.md"
+$(cat "${partials}")" > "${work}/sammanfattning.md"
 fi
+
+mv "${work}/sammanfattning.md" "${out}/sammanfattning.md"
 
 # Unload the model so it doesn't hold ~45 GB of RAM after the run.
 curl -s "${OLLAMA}/api/generate" -d "{\"model\":\"${MODEL}\",\"keep_alive\":0}" >/dev/null 2>&1 || true

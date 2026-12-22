@@ -55,6 +55,7 @@
   ansible.builtin.command: proxmox-backup-manager datastore list --output-format json
   register: pbs_datastore_list
   changed_when: false
+  check_mode: false
 
 - name: Create the datastore
   ansible.builtin.command: >-
@@ -62,25 +63,36 @@
     {{ pbs_datastore_name }} {{ pbs_datastore_path }}
     --gc-schedule {{ pbs_gc_schedule }}
   when: pbs_datastore_name not in (pbs_datastore_list.stdout | from_json | map(attribute='name') | list)
-  register: pbs_datastore_created
   # The `when` above already makes this run only when the datastore is absent,
   # so reaching the command at all means something was created.
   changed_when: true
 
+- name: List existing prune jobs
+  ansible.builtin.command: proxmox-backup-manager prune-job list --output-format json
+  register: pbs_prune_jobs
+  changed_when: false
+  check_mode: false
+
 - name: Configure prune (retention) job on the datastore
   ansible.builtin.command: >-
-    proxmox-backup-manager prune-job {{ 'create' if pbs_datastore_created.changed else 'update' }}
+    proxmox-backup-manager prune-job
+    {{ 'update' if 'prune-' ~ pbs_datastore_name in (pbs_prune_jobs.stdout | from_json | map(attribute='id'))
+    else 'create' }}
     prune-{{ pbs_datastore_name }}
     --store {{ pbs_datastore_name }} --schedule daily {{ pbs_prune_options }}
-  register: pbs_prune_job
-  changed_when: pbs_prune_job.rc == 0
-  failed_when: pbs_prune_job.rc != 0 and 'already exists' not in pbs_prune_job.stderr
+  changed_when: true
+
+- name: List existing verify jobs
+  ansible.builtin.command: proxmox-backup-manager verify-job list --output-format json
+  register: pbs_verify_jobs
+  changed_when: false
+  check_mode: false
 
 - name: Configure verify job on the datastore
   ansible.builtin.command: >-
-    proxmox-backup-manager verify-job {{ 'create' if pbs_datastore_created.changed else 'update' }}
+    proxmox-backup-manager verify-job
+    {{ 'update' if 'verify-' ~ pbs_datastore_name in (pbs_verify_jobs.stdout | from_json | map(attribute='id'))
+    else 'create' }}
     verify-{{ pbs_datastore_name }}
     --store {{ pbs_datastore_name }} --schedule {{ pbs_verify_schedule }}
-  register: pbs_verify_job
-  changed_when: pbs_verify_job.rc == 0
-  failed_when: pbs_verify_job.rc != 0 and 'already exists' not in pbs_verify_job.stderr
+  changed_when: true

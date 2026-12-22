@@ -34,6 +34,9 @@ KEEP_ALIVE="${KEEP_ALIVE:-15m}"   # keep the model loaded between chunk calls wi
 ts="$(date +%Y%m%d-%H%M%S)"
 work="/opt/ai-lab/work/${ts}"; mkdir -p "${work}"
 
+# Results are written to ${work} and moved when complete, so a failed run never
+# replaces earlier output. An error or empty answer from Ollama stops the script.
+#
 # Call Ollama /api/generate with a prompt, print the response text.
 # think:false is required for reasoning models. qwen3.6 otherwise puts its
 # chain-of-thought in a separate `thinking` field and only writes `response`
@@ -43,7 +46,7 @@ work="/opt/ai-lab/work/${ts}"; mkdir -p "${work}"
 ollama_gen() {
   jq -n --arg m "${MODEL}" --arg p "$1" --arg ka "${KEEP_ALIVE}" --argjson ctx "${NUM_CTX}" --argjson nt "${NUM_THREAD}" \
     '{model:$m, prompt:$p, stream:false, keep_alive:$ka, think:false, options:{num_ctx:$ctx, num_thread:$nt}}' \
-  | curl -s --max-time 0 "${OLLAMA}/api/generate" -d @- | jq -r '.response'
+  | curl -sSf --max-time 0 "${OLLAMA}/api/generate" -d @- | jq -er '.response | select(length > 0)'
 }
 
 # 1. Resolve input to a media file
@@ -61,8 +64,9 @@ out="/opt/ai-lab/out/${name}"; mkdir -p "${out}"
 
 # 2. Transcribe (Whisper large-v3, on this LXC)
 echo "[studieplugg] Transcribing ${media} …"
-curl -s --max-time 0 -F "audio_file=@${media}" \
-  "${WHISPER}/asr?task=transcribe&output=txt&language=${LANG_CODE}" -o "${out}/transkript.txt"
+curl -sSf --max-time 0 -F "audio_file=@${media}" \
+  "${WHISPER}/asr?task=transcribe&output=txt&language=${LANG_CODE}" -o "${work}/transkript.txt"
+mv "${work}/transkript.txt" "${out}/transkript.txt"
 
 # 3. Summarize (single-pass if short, else map-reduce)
 transcript="${out}/transkript.txt"
@@ -78,7 +82,7 @@ if (( words <= CHUNK_WORDS )); then
 ${final_prompt_tail}
 
 Transkript:
-$(cat "${transcript}")" > "${out}/sammanfattning.md"
+$(cat "${transcript}")" > "${work}/sammanfattning.md"
 else
   echo "[studieplugg] Long transcript (${words} ord) → map-reduce …"
   mkdir -p "${work}/chunks"
@@ -106,8 +110,10 @@ $(cat "${c}")"
 ${final_prompt_tail}
 
 Delsammanfattningar:
-$(cat "${partials}")" > "${out}/sammanfattning.md"
+$(cat "${partials}")" > "${work}/sammanfattning.md"
 fi
+
+mv "${work}/sammanfattning.md" "${out}/sammanfattning.md"
 
 # Unload the model so it doesn't hold ~45 GB of RAM after the run.
 curl -s "${OLLAMA}/api/generate" -d "{\"model\":\"${MODEL}\",\"keep_alive\":0}" >/dev/null 2>&1 || true

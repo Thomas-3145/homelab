@@ -13,11 +13,29 @@ spec:
       labels:
         app: it-tools
     spec:
+      # 101 is the image's nginx user. Port 80 works without root, see vaultwarden.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: it-tools
           image: docker.io/corentinth/it-tools:2024.10.22-7ca5933
           ports:
             - containerPort: 80
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: cache
+              mountPath: /var/cache/nginx
+            # nginx.pid
+            - name: run
+              mountPath: /run
           resources:
             requests:
               cpu: 25m
@@ -37,3 +55,8 @@ spec:
               port: 80
             initialDelaySeconds: 10
             periodSeconds: 30
+      volumes:
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}

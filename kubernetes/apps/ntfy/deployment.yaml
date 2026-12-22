@@ -43,6 +43,18 @@ spec:
             limits:
               memory: 128Mi
               cpu: 100m
+          # Every alert goes through this pod, so a hung server must be restarted.
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: 80
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 30
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
