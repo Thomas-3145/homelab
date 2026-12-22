@@ -4,7 +4,7 @@
 #
 # Base layer (always on):
 # - APT repos: switch enterprise -> no-subscription
-# - Kernel: install and pin 6.17.9-1-pve (e1000e workaround)
+# - Kernel: install and pin `proxmox_pinned_kernel` (e1000e workaround)
 # - UI: remove "No valid subscription" popup
 # - e1000e: disable EEE/TSO/GRO via systemd, udev, ifupdown hooks
 #

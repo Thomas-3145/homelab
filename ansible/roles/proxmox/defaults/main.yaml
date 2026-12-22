@@ -11,10 +11,13 @@ proxmox_pve_suite: trixie  # Debian 13 / Proxmox VE 9
 # down. pve3 had already been running 7.0.14-12-pve without incident. The default
 # therefore moves forward to 7.0.14-12-pve.
 #
+# Revised 2026-12-22: 7.0.14-35-pve. pve3 had been upgraded past the old pin (it
+# ran 7.0.14-30-pve unpinned), so applying the role would have downgraded it.
+#
 # pve2 is the exception and stays on 6.17.9-1-pve: its onboard I219-LM is its
 # only NIC, so it is the one host where the e1000e bug could still bite. The
 # override lives in inventory/hosts.yaml next to its power-limit override.
-proxmox_pinned_kernel: 7.0.14-12-pve
+proxmox_pinned_kernel: 7.0.14-35-pve
 
 # UI — remove the "No valid subscription" popup on every login
 proxmox_disable_subscription_popup: true
