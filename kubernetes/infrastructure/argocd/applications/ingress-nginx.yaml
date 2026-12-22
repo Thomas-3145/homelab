@@ -8,7 +8,9 @@ spec:
   source:
     repoURL: https://kubernetes.github.io/ingress-nginx
     chart: ingress-nginx
-    targetRevision: 4.12.8
+    # The last release: upstream was archived in March 2026 and ships no more security
+    # fixes. Replacing it is on the roadmap.
+    targetRevision: 4.15.1
     helm:
       releaseName: ingress-nginx
       valuesObject:

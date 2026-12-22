@@ -905,6 +905,9 @@ Use Kubernetes node affinity:
 - [x] **Ansible role for Proxmox hosts**: `roles/proxmox` — key-only SSH, fail2ban, unattended-upgrades, kernel pin. SSH stays on port 22 because the Proxmox nodes use it between themselves.
 - [ ] **Third Proxmox node (AM5)**: replaces pve1, sold 2026-11. Afterwards, relabel the Longhorn zones.
 
+**Networking:**
+- [ ] **Replace ingress-nginx**: upstream was archived in March 2026, so new CVEs are not fixed. The replacement must support the authentik check in front of Longhorn (`auth-url`) and the body size and timeout settings on Vikunja and Karakeep.
+
 **After core phases:**
 - [ ] **Backstage**: Developer portal — single pane of glass for all services, docs, and infrastructure. High CV value but heavy to run on a homelab.
 - [ ] **Velero GFS-style retention**: Replace single daily schedule with three schedules (daily 14d TTL, weekly 90d TTL, monthly 365d TTL) to mirror PBS grandfather-father-son retention strategy
