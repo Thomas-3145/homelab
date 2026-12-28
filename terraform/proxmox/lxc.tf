@@ -66,74 +66,6 @@ resource "proxmox_virtual_environment_container" "arr_stack" {
   }
 }
 
-# Whisper node on pve3. Transcription is CPU-bound and was competing with the LLM
-# for pve2, which is the only host with DDR5 and therefore the only sensible place
-# to run inference. Splitting the two lets a lecture transcribe here while the
-# previous one is summarised on pve2, and leaves pve2's cores and RAM to the model.
-#
-# pve3 also runs k3s-cp-03 (etcd), which is latency-sensitive, so this container is
-# given a low CPU weight rather than few cores: it uses whatever is idle but yields
-# immediately under contention.
-resource "proxmox_virtual_environment_container" "whisper" {
-  node_name = "pve3"
-  vm_id     = 202
-
-  unprivileged = true
-
-  features {
-    nesting = true
-  }
-
-  initialization {
-    hostname = "whisper"
-
-    dns {
-      servers = ["1.1.1.1", "8.8.8.8"]
-    }
-
-    ip_config {
-      ipv4 {
-        address = "192.168.10.42/24"
-        gateway = "192.168.10.1"
-      }
-    }
-
-    user_account {
-      keys = [file(pathexpand(var.ssh_public_key_path))]
-    }
-  }
-
-  network_interface {
-    name   = "eth0"
-    bridge = "vmbr0"
-  }
-
-  operating_system {
-    template_file_id = "local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst"
-    type             = "ubuntu"
-  }
-
-  disk {
-    datastore_id = var.vm_datastore
-    # large-v3 model cache (~6 GB) + docker images + room for a second model.
-    size = 40
-  }
-
-  cpu {
-    cores = 8
-    # PVE cgroup v2 default is 100. Deprioritised against cp-03's etcd.
-    units = 20
-  }
-
-  memory {
-    dedicated = 8192
-  }
-
-  lifecycle {
-    ignore_changes = [initialization, operating_system]
-  }
-}
-
 # AI lab: local Whisper large-v3 (lecture/YouTube transcription) and, later,
 # Ollama + Open WebUI for LLM summaries. Kept separate from the arr-stack LXC so
 # AI experiments don't touch the media services; shares the Arc iGPU via /dev/dri.
@@ -214,9 +146,8 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
 # can have 8 cores, and Docker's local image cache survives between jobs, which is
 # the single largest saving on a pipeline that runs the same images all day.
 #
-# pve3 also runs whisper (live lecture transcription) and cp-03's etcd, both
-# latency-sensitive. CPU units deprioritise CI against whisper's 20: bursty builds
-# take whatever is idle and yield the moment a lecture starts.
+# pve3 also runs cp-03's etcd, which is latency-sensitive. Low CPU units (default
+# is 100) let bursty builds take whatever is idle and yield under contention.
 resource "proxmox_virtual_environment_container" "gitlab_runner" {
   node_name = "pve3"
   vm_id     = 203
@@ -265,7 +196,7 @@ resource "proxmox_virtual_environment_container" "gitlab_runner" {
 
   cpu {
     cores = 8
-    # Below whisper's 20 — a lecture in progress outranks a build.
+    # PVE cgroup v2 default is 100. Deprioritised against cp-03's etcd.
     units = 10
   }
 

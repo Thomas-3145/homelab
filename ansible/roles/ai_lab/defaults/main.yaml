@@ -128,9 +128,6 @@ ai_lab_num_thread: 6
 # no loss of content (see the measurements further down). localhost, not the LAN
 # address: the pipeline runs inside this LXC, so this saves uploading every lecture
 # part over the network to reach a service on the same host.
-#
-# pve3 (LXC 202) is still running and still correct — point this at
-# http://192.168.10.42:9000 to fall back to it.
 ai_lab_whisper_url: "http://localhost:9000"
 
 # Ollama stores each model layer as a plain file under models/blobs; the layer with

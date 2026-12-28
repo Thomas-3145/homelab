@@ -6,7 +6,7 @@
 
   # The common role hardens SSH to port 22456, but a freshly provisioned LXC still
   # listens on 22. Probe both so this playbook works on first bootstrap and on
-  # every later run without manual overrides. Same approach as the whisper playbook.
+  # every later run without manual overrides. Same approach as the ai-lab playbook.
   pre_tasks:
     - name: Probe candidate SSH ports (prefer hardened 22456)
       ansible.builtin.wait_for:
