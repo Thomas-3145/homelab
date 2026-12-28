@@ -71,17 +71,11 @@ all:
               # Hardened to 22456 by the common role. The ai-lab playbook
               # auto-detects port 22 on a freshly provisioned LXC during bootstrap.
               ansible_port: 22456
-            whisper:
-              ansible_host: 192.168.10.42
-              ansible_user: root
-              # LXC 202 on pve3 — transcription, kept off pve2 so it doesn't
-              # compete with the LLM. Same SSH port handling as ai-lab.
-              ansible_port: 22456
             gitlab-runner:
               ansible_host: 192.168.10.43
               ansible_user: root
               # LXC 203 on pve3 — CI executor for the school project's GitLab.
-              # Same SSH port handling as whisper.
+              # Same SSH port handling as ai-lab.
               ansible_port: 22456
             pbs:
               ansible_host: 192.168.10.30
@@ -127,12 +121,6 @@ all:
           # reaches 100 C under sustained load without plateauing, so cap PL1.
           # Only this host — pve1/pve3 run within their thermal envelope.
           proxmox_power_limit_watts: 45
-          # Stays on the old pinned kernel. pve1/pve3 moved to 7.0.14-12-pve on
-          # 2026-09-01 because their e1000e NIC is down (traffic runs over the
-          # I225-V cards). pve2's onboard I219-LM is its ONLY NIC, so it is the
-          # one host still exposed to the e1000e Hardware Unit Hang that the pin
-          # exists for. Do not move this without testing the NIC under load.
-          proxmox_pinned_kernel: 6.17.9-1-pve
           # Tailscale subnet router for VLAN 10, paired with pve3 for failover.
           # Replaces the group dict, so swappiness is repeated here.
           proxmox_tailscale_advertise_routes: ["192.168.10.0/24"]
