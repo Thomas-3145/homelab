@@ -64,7 +64,7 @@
 # Longhorn spread replicas across physical hosts instead of stacking them on one.
 #
 # This task is the SINGLE writer of config.yaml. It used to render only labels and
-# taints while playbooks/k3s/disable-traefik.yaml rendered only `disable:` — both
+# taints while a since-removed disable-traefik playbook rendered only `disable:` — both
 # with `copy:`, both owning the whole file, so whichever ran last erased the
 # other's block. That left three control plane nodes in three different states and
 # meant a prepare.yaml run could silently re-enable servicelb. Anything that

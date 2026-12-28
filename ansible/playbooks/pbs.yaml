@@ -2,7 +2,7 @@
 # Proxmox Backup Server VM setup.
 #
 # Prerequisites (see docs/runbooks/pbs-setup.md):
-#   1. Debian 13 template on pve2 (scripts/create-debian-template.sh)
+#   1. Debian 13 template on pve3 (scripts/create-debian-template.sh)
 #   2. Terraform applied — service_vms.pbs VM exists (192.168.10.30)
 #
 # Run:
