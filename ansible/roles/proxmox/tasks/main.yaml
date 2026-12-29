@@ -30,6 +30,11 @@
   ansible.builtin.import_tasks: power_limit.yaml
   when: proxmox_power_limit_watts | string | length > 0
 
+- name: Prioritise VMs over LXCs for CPU time
+  ansible.builtin.import_tasks: cpu_weight.yaml
+  when: proxmox_qemu_cpu_weight | string | length > 0
+  tags: cpu-weight
+
 - name: Apply kernel tunables
   ansible.builtin.import_tasks: sysctl.yaml
   when: proxmox_sysctl_settings | length > 0

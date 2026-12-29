@@ -131,6 +131,8 @@ all:
           ansible_host: pve3.taild78f1d.ts.net
           ansible_user: root
           ansible_port: 22
+          # Keeps cp-03's etcd ahead of CI builds in the gitlab-runner LXC.
+          proxmox_qemu_cpu_weight: 1000
           proxmox_tailscale_advertise_routes: ["192.168.10.0/24"]
           proxmox_sysctl_settings:
             vm.swappiness: 10

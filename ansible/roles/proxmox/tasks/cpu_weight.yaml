@@ -1,0 +1,14 @@
+---
+# Set the CPU weight of qemu.slice. See defaults/main.yaml for why. set-property
+# applies to the running slice and persists across reboots.
+
+- name: Read the CPU weight of the VM slice
+  ansible.builtin.command: systemctl show qemu.slice --property=CPUWeight --value
+  register: proxmox_qemu_cpu_weight_current
+  changed_when: false
+  check_mode: false # read-only; the comparison below needs real output under --check
+
+- name: Set the CPU weight of the VM slice
+  ansible.builtin.command: "systemctl set-property qemu.slice CPUWeight={{ proxmox_qemu_cpu_weight }}"
+  when: proxmox_qemu_cpu_weight_current.stdout | trim != proxmox_qemu_cpu_weight | string
+  changed_when: true

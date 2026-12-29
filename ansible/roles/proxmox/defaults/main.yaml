@@ -35,6 +35,14 @@ proxmox_e1000e_nic_name: nic0
 # workloads that already thermally throttle, that is usually a net *gain* in
 # sustained throughput. Verify with scripts/llm-bench.sh before trusting a value.
 proxmox_power_limit_watts: ""
+
+# CPU weight of qemu.slice, the cgroup that holds all VMs. Empty = unmanaged; clearing
+# it later does not remove a value already set (`systemctl revert qemu.slice` does).
+#
+# All LXCs share the sibling cgroup `lxc`, weight 100, the same as qemu.slice. An LXC's
+# own cpuunits only ranks it against other LXCs, so this is what puts VMs ahead.
+proxmox_qemu_cpu_weight: ""
+
 # Kernel tunables, written as one drop-in in /etc/sysctl.d. Empty = change nothing.
 #
 # vm.swappiness — Debian ships 60, which is tuned for a desktop where swapping an idle
@@ -93,13 +101,13 @@ proxmox_nut_ups_desc: APC BE650G2-GR
 # config file, so without this task they survive reboots but are lost if the unit
 # is replaced — and they are invisible to code review.
 #
-# The stock 120 s is too little. Worst case for the server's shutdown chain
-# (5 guests, 4 parallel workers, 180 s per-guest cap) is ~6 min, so the UPS must
-# declare LB with at least that much runtime left. 420 s = 7 min. Re-checked for
-# pve2 on 2026-08-31: it also tops out at 5 guests, so 420 s still holds.
+# The stock 120 s is too little. The server first waits FINALDELAY (180 s, see
+# tasks/nut.yaml), then needs up to ~360 s to stop its guests (5 guests, 4 parallel
+# workers, 180 s per-guest cap). 540 s + 120 s margin = 660 s. Measured
+# battery.runtime: 1633 s at 21 % load (2026-12-29).
 #
 # Only meaningful on the server (it holds the USB link to the UPS).
-proxmox_nut_battery_runtime_low: 420
+proxmox_nut_battery_runtime_low: 660
 proxmox_nut_battery_charge_low: 10
 # Lazy-evaluated per host: anything matching proxmox_nut_server_host is the
 # server, everything else is a client.

@@ -146,8 +146,9 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
 # can have 8 cores, and Docker's local image cache survives between jobs, which is
 # the single largest saving on a pipeline that runs the same images all day.
 #
-# pve3 also runs cp-03's etcd, which is latency-sensitive. Low CPU units (default
-# is 100) let bursty builds take whatever is idle and yield under contention.
+# pve3 also runs cp-03's etcd, which is latency-sensitive. Low CPU units only make
+# builds yield to other LXCs. The VMs are put ahead by the weight on pve3's
+# qemu.slice (proxmox_qemu_cpu_weight in the Ansible inventory).
 resource "proxmox_virtual_environment_container" "gitlab_runner" {
   node_name = "pve3"
   vm_id     = 203
@@ -196,7 +197,7 @@ resource "proxmox_virtual_environment_container" "gitlab_runner" {
 
   cpu {
     cores = 8
-    # PVE cgroup v2 default is 100. Deprioritised against cp-03's etcd.
+    # PVE cgroup v2 default is 100. Ranks among LXCs only, see above.
     units = 10
   }
 
