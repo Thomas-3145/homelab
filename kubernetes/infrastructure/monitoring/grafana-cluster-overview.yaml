@@ -576,6 +576,12 @@ data:
                 "expr": "max by(nodename, model) (label_replace(node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\".*nvme.*\",sensor=\"temp1\"}, \"device\", \"$1\", \"chip\", \"nvme_(nvme[0-9]+)\") * on(instance, device) group_left(model) node_nvme_info)",
                 "legendFormat": "{{nodename}} {{model}}", "range": true, "refId": "A"
               }],
+              "transformations": [
+                { "id": "renameByRegex", "options": { "regex": "Corsair MP600 CORE MINI", "renamePattern": "2 TB" } },
+                { "id": "renameByRegex", "options": { "regex": "KBG60ZNV512G KIOXIA", "renamePattern": "512 GB" } },
+                { "id": "renameByRegex", "options": { "regex": "Netac NVMe SSD 1TB", "renamePattern": "1 TB" } },
+                { "id": "renameByRegex", "options": { "regex": "SAMSUNG MZVLW256HEHP-000H1", "renamePattern": "256 GB" } }
+              ],
               "title": "SSD temp", "type": "timeseries"
             },
             {
@@ -634,6 +640,12 @@ data:
                 "expr": "max by(nodename, model) (label_replace(rate(node_disk_io_time_seconds_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m]), \"device\", \"$1\", \"device\", \"(nvme[0-9]+)n.+\") * on(instance, device) group_left(model) node_nvme_info) * 100",
                 "legendFormat": "{{nodename}} {{model}}", "range": true, "refId": "A"
               }],
+              "transformations": [
+                { "id": "renameByRegex", "options": { "regex": "Corsair MP600 CORE MINI", "renamePattern": "2 TB" } },
+                { "id": "renameByRegex", "options": { "regex": "KBG60ZNV512G KIOXIA", "renamePattern": "512 GB" } },
+                { "id": "renameByRegex", "options": { "regex": "Netac NVMe SSD 1TB", "renamePattern": "1 TB" } },
+                { "id": "renameByRegex", "options": { "regex": "SAMSUNG MZVLW256HEHP-000H1", "renamePattern": "256 GB" } }
+              ],
               "title": "Disk I/O Utilization %", "type": "timeseries"
             },
             {
@@ -674,6 +686,12 @@ data:
                   "expr": "-max by(nodename, model) (label_replace(rate(node_disk_written_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m]), \"device\", \"$1\", \"device\", \"(nvme[0-9]+)n.+\") * on(instance, device) group_left(model) node_nvme_info)",
                   "legendFormat": "{{nodename}} {{model}} write", "range": true, "refId": "B"
                 }
+              ],
+              "transformations": [
+                { "id": "renameByRegex", "options": { "regex": "Corsair MP600 CORE MINI", "renamePattern": "2 TB" } },
+                { "id": "renameByRegex", "options": { "regex": "KBG60ZNV512G KIOXIA", "renamePattern": "512 GB" } },
+                { "id": "renameByRegex", "options": { "regex": "Netac NVMe SSD 1TB", "renamePattern": "1 TB" } },
+                { "id": "renameByRegex", "options": { "regex": "SAMSUNG MZVLW256HEHP-000H1", "renamePattern": "256 GB" } }
               ],
               "title": "Disk Read/Write", "type": "timeseries"
             },
