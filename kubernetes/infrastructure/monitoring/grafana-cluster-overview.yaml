@@ -573,8 +573,8 @@ data:
               },
               "targets": [{
                 "editorMode": "code",
-                "expr": "node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\".*nvme.*\",sensor=\"temp1\"}",
-                "legendFormat": "{{nodename}} {{chip}}", "range": true, "refId": "A"
+                "expr": "max by(nodename, model) (label_replace(node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\".*nvme.*\",sensor=\"temp1\"}, \"device\", \"$1\", \"chip\", \"nvme_(nvme[0-9]+)\") * on(instance, device) group_left(model) node_nvme_info)",
+                "legendFormat": "{{nodename}} {{model}}", "range": true, "refId": "A"
               }],
               "title": "SSD temp", "type": "timeseries"
             },
@@ -631,8 +631,8 @@ data:
               "targets": [{
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
                 "editorMode": "code",
-                "expr": "rate(node_disk_io_time_seconds_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m]) * 100",
-                "legendFormat": "{{nodename}} {{device}}", "range": true, "refId": "A"
+                "expr": "max by(nodename, model) (label_replace(rate(node_disk_io_time_seconds_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m]), \"device\", \"$1\", \"device\", \"(nvme[0-9]+)n.+\") * on(instance, device) group_left(model) node_nvme_info) * 100",
+                "legendFormat": "{{nodename}} {{model}}", "range": true, "refId": "A"
               }],
               "title": "Disk I/O Utilization %", "type": "timeseries"
             },
@@ -665,14 +665,14 @@ data:
                 {
                   "datasource": { "type": "prometheus", "uid": "prometheus" },
                   "editorMode": "code",
-                  "expr": "rate(node_disk_read_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m])",
-                  "legendFormat": "{{nodename}} {{device}} read", "range": true, "refId": "A"
+                  "expr": "max by(nodename, model) (label_replace(rate(node_disk_read_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m]), \"device\", \"$1\", \"device\", \"(nvme[0-9]+)n.+\") * on(instance, device) group_left(model) node_nvme_info)",
+                  "legendFormat": "{{nodename}} {{model}} read", "range": true, "refId": "A"
                 },
                 {
                   "datasource": { "type": "prometheus", "uid": "prometheus" },
                   "editorMode": "code",
-                  "expr": "-rate(node_disk_written_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m])",
-                  "legendFormat": "{{nodename}} {{device}} write", "range": true, "refId": "B"
+                  "expr": "-max by(nodename, model) (label_replace(rate(node_disk_written_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nvme.+\"}[5m]), \"device\", \"$1\", \"device\", \"(nvme[0-9]+)n.+\") * on(instance, device) group_left(model) node_nvme_info)",
+                  "legendFormat": "{{nodename}} {{model}} write", "range": true, "refId": "B"
                 }
               ],
               "title": "Disk Read/Write", "type": "timeseries"
