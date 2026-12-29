@@ -575,7 +575,7 @@ Added PDBs (`maxUnavailable: 1`) for: Prometheus, Grafana, Alertmanager, Loki, i
 ### Success Criteria
 - ❌ ~~Garage running as S3-compatible backup target~~ — gone with 3145 (2026-05), replaced by R2
 - ✅ Velero backing up the cluster nightly to R2, volume data included since 2026-09-02
-- ✅ PBS backing up LXC 200–202 nightly (since 2026-08-23)
+- ✅ PBS backing up LXC 200–201 nightly (since 2026-09-01)
 - ⏳ PBS off-site copy to R2
 - ⏳ Velero restore test
 - ✅ Resource limits on all monitoring pods

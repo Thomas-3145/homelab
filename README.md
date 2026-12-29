@@ -104,8 +104,8 @@ and it's the work I want to do.
         │ cp-02      .22 │ │ worker-01  .52 │   embedded etcd
         │ worker-02  .53 │ │ worker-03  .54 │   (2 etcd on pve2 = UPS)
         │                │ │ PBS (VM)   .30 │
-        │ arr-stack  .40 │ │ whisper    .42 │   LXCs
-        │ ai-lab     .41 │ │ gitlab-run .43 │
+        │ arr-stack  .40 │ │ gitlab-run .43 │   LXCs
+        │ ai-lab     .41 │ │                │
         └────────────────┘ └────────────────┘
 ```
 

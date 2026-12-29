@@ -16,14 +16,13 @@ almost certainly deliberate — the "obvious" faster choice was tried and revert
 | Where | What |
 |---|---|
 | **ai-lab** — LXC 201, pve2, `192.168.10.41` | Ollama `:11434`, Open WebUI `:3000`, whisper-ov `localhost:9000` (transcription). Tailscale `100.70.167.71` |
-| **whisper** — LXC 202, pve3, `192.168.10.42:9000` | Whisper large-v3, CPU — fallback only (`ai_lab_whisper_url`). Tailscale `100.99.245.13` |
-| `ansible/roles/whisper/`, `ansible/roles/ai_lab/` | Both are Ansible-managed; never edit the scripts on the box |
+| `ansible/roles/ai_lab/` | Ansible-managed; never edit the scripts on the box |
 | `/opt/ai-lab/{inbox,out,work}` | Input per lecture, results, scratch |
 
 Transcription runs on whisper-ov inside ai-lab, on localhost: 3.3x faster than the
-pve3 service with no loss of content, and no upload of every part over the LAN (see
-`ansible/roles/ai_lab/defaults/main.yaml`). LXC 202 on pve3 still runs and is the
-fallback: point `ai_lab_whisper_url` at `http://192.168.10.42:9000`.
+old pve3 service with no loss of content, and no upload of every part over the LAN (see
+`ansible/roles/ai_lab/defaults/main.yaml`). That service (LXC 202) was
+removed 2026-12-28, so there is no fallback.
 
 ## Daily use
 

@@ -73,7 +73,6 @@
     # Dockerfile or server does — "policy" would keep serving the stale image.
     # Layer caching makes a no-op rebuild cheap.
     build: always
-    # Whisper moved to pve3; without this the container it left behind keeps
-    # running and holding the port, since compose ignores services that have
-    # simply disappeared from the file.
+    # Compose ignores services that have disappeared from the file; without this
+    # their containers keep running and holding their ports.
     remove_orphans: true
