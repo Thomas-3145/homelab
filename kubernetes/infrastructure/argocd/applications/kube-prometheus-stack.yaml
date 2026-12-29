@@ -122,7 +122,8 @@ spec:
                       summary: "High memory usage on {{ $labels.instance }}"
                       description: "Memory usage is above 90% on {{ $labels.instance }}."
                   - alert: NodeHighCPU
-                    expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+                    # Sum the busy modes: 100 - idle reads as high CPU when scrapes are missing.
+                    expr: 100 * avg by(instance) (sum by(instance, cpu) (rate(node_cpu_seconds_total{mode!="idle"}[5m]))) > 90
                     for: 5m
                     labels:
                       severity: warning

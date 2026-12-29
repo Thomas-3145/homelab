@@ -50,7 +50,7 @@ data:
           "targets": [{
             "datasource": { "type": "prometheus", "uid": "prometheus" },
             "editorMode": "code",
-            "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+            "expr": "100 * avg by(instance) (sum by(instance, cpu) (rate(node_cpu_seconds_total{mode!=\"idle\"}[5m])))",
             "legendFormat": "{{instance}}", "range": true, "refId": "A"
           }],
           "title": "CPU Usage per Node", "type": "timeseries"
@@ -222,7 +222,7 @@ data:
               "targets": [{
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
                 "editorMode": "code",
-                "expr": "100 - (avg by(nodename) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]) * on(instance) group_left(nodename) node_uname_info{nodename=~\"k3s-.*\"}) * 100)",
+                "expr": "100 * avg by(nodename) (sum by(instance, cpu) (rate(node_cpu_seconds_total{mode!=\"idle\"}[5m])) * on(instance) group_left(nodename) node_uname_info{nodename=~\"k3s-.*\"})",
                 "legendFormat": "{{nodename}}", "range": true, "refId": "A"
               }],
               "title": "CPU Usage per Node", "type": "timeseries"
@@ -476,7 +476,7 @@ data:
               "targets": [{
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
                 "editorMode": "code",
-                "expr": "100 - (avg by(nodename) (rate(node_cpu_seconds_total{mode=\"idle\",nodename=~\"pve1|pve2|pve3\"}[5m])) * 100)",
+                "expr": "100 * avg by(nodename) (sum by(nodename, cpu) (rate(node_cpu_seconds_total{mode!=\"idle\",nodename=~\"pve1|pve2|pve3\"}[5m])))",
                 "legendFormat": "{{nodename}}", "range": true, "refId": "A"
               }],
               "title": "CPU Usage per Node", "type": "timeseries"
