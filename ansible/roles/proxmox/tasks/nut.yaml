@@ -96,11 +96,19 @@
   notify: Restart NUT
 
 - name: Configure /etc/nut/upsmon.conf (server)
+  # POWERDOWNFLAG makes Debian's nutshutdown hook tell the UPS to cut its output
+  # at the end of the server's shutdown. Without it the outlets never lose power
+  # if mains returns early, so "After Power Loss = Power On" never fires.
+  # FINALDELAY holds the server back while clients shut down: the UPS cuts every
+  # outlet about 10 s after the command (shutdown.reboot, offdelay is not used).
+  # pve3 took 58 s on 2026-12-29. Keep it well below battery.runtime.low.
   ansible.builtin.copy:
     dest: /etc/nut/upsmon.conf
     content: |
       MONITOR {{ proxmox_nut_ups_name }}@localhost 1 upsmon-local {{ vault_nut_password }} master
       SHUTDOWNCMD "/sbin/shutdown -h +0"
+      POWERDOWNFLAG /etc/killpower
+      FINALDELAY 180
     owner: root
     group: nut
     mode: "0640"
