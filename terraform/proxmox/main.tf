@@ -10,6 +10,10 @@ resource "proxmox_virtual_environment_vm" "k3s_control_plane" {
   migrate         = true
   timeout_migrate = 3600
 
+  # By default the provider reboots every changed VM at once if a change needs a
+  # power-cycle. Leave it pending and restart one node at a time.
+  reboot_after_update = false
+
   # Lets Proxmox freeze the guest filesystem before a vzdump snapshot, so PBS
   # backups are filesystem-consistent instead of crash-consistent. Requires
   # qemu-guest-agent inside the guest (installed by the common role) and a
@@ -39,6 +43,7 @@ resource "proxmox_virtual_environment_vm" "k3s_control_plane" {
     datastore_id = var.vm_datastore
     interface    = "virtio0"
     size         = var.cp_disk
+    discard      = "on" # lets guest fstrim reach the thin pool and the SSD
   }
 
   network_device {
@@ -66,7 +71,9 @@ resource "proxmox_virtual_environment_vm" "k3s_control_plane" {
   }
 
   lifecycle {
-    ignore_changes = [initialization, clone]
+    # disk: the k3s boot disk (scsi0, from the template) is not declared here, and
+    # any disk change makes the provider try to delete it. Use `qm set` instead.
+    ignore_changes = [initialization, clone, disk]
   }
 
   provisioner "local-exec" {
@@ -88,6 +95,10 @@ resource "proxmox_virtual_environment_vm" "k3s_workers" {
   # 1800 s default.
   migrate         = true
   timeout_migrate = 3600
+
+  # By default the provider reboots every changed VM at once if a change needs a
+  # power-cycle. Leave it pending and restart one node at a time.
+  reboot_after_update = false
 
   # Lets Proxmox freeze the guest filesystem before a vzdump snapshot, so PBS
   # backups are filesystem-consistent instead of crash-consistent. Requires
@@ -116,6 +127,7 @@ resource "proxmox_virtual_environment_vm" "k3s_workers" {
     datastore_id = var.vm_datastore
     interface    = "virtio0"
     size         = var.worker_disk
+    discard      = "on" # lets guest fstrim reach the thin pool and the SSD
   }
 
   network_device {
@@ -143,7 +155,9 @@ resource "proxmox_virtual_environment_vm" "k3s_workers" {
   }
 
   lifecycle {
-    ignore_changes = [initialization, clone]
+    # disk: the k3s boot disk (scsi0, from the template) is not declared here, and
+    # any disk change makes the provider try to delete it. Use `qm set` instead.
+    ignore_changes = [initialization, clone, disk]
   }
 
   provisioner "local-exec" {
@@ -165,6 +179,10 @@ resource "proxmox_virtual_environment_vm" "services" {
   # 1800 s default.
   migrate         = true
   timeout_migrate = 3600
+
+  # By default the provider reboots every changed VM at once if a change needs a
+  # power-cycle. Leave it pending and restart one node at a time.
+  reboot_after_update = false
 
   # Lets Proxmox freeze the guest filesystem before a vzdump snapshot, so PBS
   # backups are filesystem-consistent instead of crash-consistent. Requires
@@ -198,6 +216,7 @@ resource "proxmox_virtual_environment_vm" "services" {
     datastore_id = var.vm_datastore
     interface    = "virtio0"
     size         = each.value.disk
+    discard      = "on" # lets guest fstrim reach the thin pool and the SSD
   }
 
   # Optional second disk for service VMs that need dedicated data storage
@@ -208,6 +227,7 @@ resource "proxmox_virtual_environment_vm" "services" {
       datastore_id = var.vm_datastore
       interface    = "virtio1"
       size         = disk.value
+      discard      = "on" # lets guest fstrim reach the thin pool and the SSD
     }
   }
 
@@ -249,7 +269,8 @@ resource "proxmox_virtual_environment_vm" "services" {
   # LXC backups. Remove it temporarily to delete a service VM on purpose.
   lifecycle {
     prevent_destroy = true
-    ignore_changes  = [initialization, clone]
+    # disk: same as the k3s VMs, change disks with `qm set`.
+    ignore_changes = [initialization, clone, disk]
   }
 
   provisioner "local-exec" {
