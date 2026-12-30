@@ -573,7 +573,7 @@ data:
               },
               "targets": [{
                 "editorMode": "code",
-                "expr": "max by(nodename, model) (label_replace(node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\".*nvme.*\",sensor=\"temp1\"}, \"device\", \"$1\", \"chip\", \"nvme_(nvme[0-9]+)\") * on(instance, device) group_left(model) node_nvme_info)",
+                "expr": "max by(nodename, model) (label_replace(node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\".*nvme.*\",sensor=\"temp1\"}, \"device\", \"$1\", \"chip\", \"nvme_(nvme[0-9]+)\") * on(instance, device) group_left(model) node_nvme_info{model!~\"Netac.*\"} or label_replace(node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\".*nvme.*\",sensor=\"temp3\"}, \"device\", \"$1\", \"chip\", \"nvme_(nvme[0-9]+)\") * on(instance, device) group_left(model) node_nvme_info{model=~\"Netac.*\"})",
                 "legendFormat": "{{nodename}} {{model}}", "range": true, "refId": "A"
               }],
               "transformations": [
@@ -582,6 +582,7 @@ data:
                 { "id": "renameByRegex", "options": { "regex": "/Netac NVMe SSD 1TB/", "renamePattern": "1 TB" } },
                 { "id": "renameByRegex", "options": { "regex": "/SAMSUNG MZVLW256HEHP-000H1/", "renamePattern": "256 GB" } }
               ],
+              "description": "Composite temperature. The Netac disk shows Sensor 2 (temp3), because its composite value barely follows the real temperature.",
               "title": "SSD temp", "type": "timeseries"
             },
             {
