@@ -30,7 +30,7 @@ below reduces to that.
    model actually in production.
 2. **Cap the Ollama runner's thread count globally** via `LLAMA_ARG_THREADS`, set to
    `ai_lab_num_thread` in the compose template.
-3. **Keep the MoE** (`qwen3.6:35b-a3b`) as the pipeline model. Confirmed, not revisited.
+3. **Keep the MoE** (`qwen3.6:35b-a3b`) as the main model. Confirmed, not revisited.
 4. **Keep the P-core pinning**, but stop treating it as a large win — it is worth
    16-29%, not an order of magnitude.
 
@@ -57,8 +57,8 @@ without LLAMA_ARG_THREADS:  n_threads = 14 (n_threads_batch = 14) / 14
 with    LLAMA_ARG_THREADS=6: n_threads = 6  (n_threads_batch = 6)  / 14
 ```
 
-**Who was affected.** `studieplugg` and `lecture.sh` send `num_thread` themselves and
-were always fine — which is exactly why this went unnoticed. **Karakeep** and
+**Who was affected.** `lecture.sh` and the study scripts (removed 2027-01-01) sent
+`num_thread` themselves and were always fine — which is exactly why this went unnoticed. **Karakeep** and
 **Open WebUI** reach Ollama through the OpenAI-compatible API, which has no such
 field. They could not opt in and were silently getting the collapsed path.
 
@@ -149,6 +149,46 @@ no CPU affinity at all and can be scheduled onto 0-5. And the current layout
 (ai-lab on P-cores, arr-stack on E-cores) is the reverse of the documented 2026-07-01
 design intent, which reserved the P-cores for k3s.
 
+### 5. Model choice and summary quality
+
+Moved here 2027-01-01 from the study pipeline's runbook and the role's comments, when the
+pipeline, KB-Whisper and `qwen3:8b` were removed. Measured August 2026 on pve2.
+
+**MoE against dense, one lecture:** about 17 min with `qwen3.6:35b-a3b`, 149 min with
+`llama3.3:70b`. 21x faster prefill, 17.6x faster generation, and better summaries.
+
+**Threads on the P-cores, `qwen3.6:35b-a3b`:**
+
+| threads | prefill tok/s | generation tok/s |
+|---|---|---|
+| 5 | 78.4 | 13.5 |
+| **6** | 89.0 | **14.2** |
+| 14 | 86.2 | 6.3 |
+
+**Long input.** At 8192 context tokens a 6841-token prompt cut the answer short; 32768 fixed it.
+Summarising a lecture in chunks of 3000 words kept details that one pass over the whole
+transcript dropped.
+
+**Images.** Eight slides cost about 6000 context tokens and cut generation from 14.2 to
+5.0 tok/s, and the summary got worse. That run also switched to a single pass, so the cause was
+never isolated.
+
+**Classifying spoken questions, 21 cases (2026-08-18):**
+
+| model | correct | tok/s |
+|---|---|---|
+| `qwen3:8b` | 21 | 6.6 |
+| `qwen3.6:35b-a3b` | 19 | 15.4 |
+| `granite4.1:8b` | 15 | not recorded |
+
+**Reasoning models.** `qwen3.6` needs `think:false`. Without it, one run spent all 8192 tokens
+on reasoning and returned an empty answer.
+
+**Short questions in Swedish.** KB-Whisper small (int8, CPU) took 0.6 s, against 7.7 s for
+large-v3. Different dates and hosts, so not a controlled pair.
+
+The Whisper device and model comparisons are in `ansible/roles/ai_lab/defaults/main.yaml`.
+
 ## Alternatives Considered
 
 **A draft model in the Qwen3.6 family.** Impossible — the smallest Qwen3.6 is 27b.
@@ -200,4 +240,5 @@ Worth recording, because two of these invalidated whole runs before being caught
 - Verify nothing else is running first. An orphaned `llama-server` at 600% CPU
   survived `ollama stop` and quietly poisoned one round of measurements.
 
-Raw data: `/opt/ai-lab/bench/spec/` on ai-lab (`moe-spec.tsv` is the one that counts).
+Raw data: `/opt/ai-lab/bench/spec/` on ai-lab (`moe-spec.tsv` is the one that counts). Other tests
+are in `/opt/ai-lab/bench/` and `/opt/ai-lab/whisper-ov/bench/`.

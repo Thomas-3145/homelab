@@ -1,0 +1,17 @@
+---
+# The models every consumer of this Ollama needs. See ai_lab_llm_models.
+
+- name: Wait for Ollama API to be ready
+  ansible.builtin.command: docker exec ollama ollama list
+  register: ai_lab_ollama_models
+  changed_when: false
+  retries: 10
+  delay: 6
+  until: ai_lab_ollama_models.rc == 0
+
+- name: Pull the LLM models (large — one-time, tens of GB each)
+  ansible.builtin.command: docker exec ollama ollama pull {{ item }}
+  loop: "{{ ai_lab_llm_models }}"
+  # Compare whole names: qwen3.6:35b-a3b is also the start of other tags.
+  when: (item if ':' in item else item ~ ':latest') not in ai_lab_ollama_models.stdout.split()
+  changed_when: true

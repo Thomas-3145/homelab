@@ -66,46 +66,9 @@ services:
       - ai
 
 {% endif %}
-{% if ai_lab_whisper_kb_enabled %}
-  # The same image again, with KBLab's Swedish Whisper, for ~/dev/lecture-assistant.
-  # Separate container rather than a second model in the one above: OpenVINO GenAI
-  # compiles one model per process, and the two callers want opposite things — a
-  # lecture transcribed once at maximum accuracy, versus a spoken question answered
-  # in under a second. Sharing one service would make the question queue behind an
-  # hour-long batch job.
-  #
-  # Always CPU. It is small enough that device choice does not matter, and leaving the
-  # iGPU to the batch service keeps the two from contending.
-  whisper-kb:
-    build:
-      context: /opt/ai-lab/whisper-ov
-    image: whisper-ov:{{ ai_lab_npu_driver_version }}
-    container_name: whisper-kb
-    restart: unless-stopped
-    environment:
-      - WHISPER_MODEL={{ ai_lab_whisper_kb_model }}
-      - WHISPER_DEVICE={{ ai_lab_whisper_kb_device }}
-      - WHISPER_LANGUAGE={{ ai_lab_whisper_kb_language }}
-      - TZ=Europe/Stockholm
-    volumes:
-      - /opt/ai-lab/whisper-ov/models:/models
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
-      interval: 30s
-      timeout: 5s
-      start_period: 120s
-      retries: 3
-    ports:
-      - {{ ai_lab_whisper_kb_port }}:9000
-    networks:
-      - ai
-
-{% endif %}
-
-  # Local LLM (CPU) for the study pipeline: turns Whisper transcripts into summaries +
-  # study questions. Runs as overnight batch — quality over speed. Model llama3.3:70b
-  # (~45 GB) is pulled by Ansible. KEEP_ALIVE=0 unloads the model after each run so it
-  # doesn't hold ~45 GB of RAM idle.
+{% if ai_lab_llm_enabled %}
+  # Local LLM on the CPU. KEEP_ALIVE=0 unloads the model after each request so it doesn't
+  # hold 23 GB of RAM idle.
   ollama:
     image: ollama/ollama:0.31.1
     container_name: ollama
@@ -126,10 +89,9 @@ services:
       #   qwen3.6:35b-a3b   15.44 tok/s with 6 threads    0.06 with the default
       #   qwen3:8b           6.8  tok/s with 6 threads    0.15 with the default
       #
-      # studieplugg and lecture.sh send num_thread themselves and were never
-      # affected. Karakeep and Open WebUI reach Ollama through the OpenAI-
-      # compatible API, which has no such field — they cannot opt in, and they
-      # were getting the collapsed path.
+      # Karakeep and Open WebUI reach Ollama through the OpenAI-compatible API,
+      # which has no num_thread field — they cannot opt in, and they were getting
+      # the collapsed path.
       #
       # llama-server reads this variable itself (`--threads N ... (env:
       # LLAMA_ARG_THREADS)`), and Ollama hands its own environment to the
@@ -145,8 +107,7 @@ services:
     volumes:
       - /opt/ai-lab/ollama:/root/.ollama
     # NO /dev/dri HERE, DELIBERATELY — Ollama stays on the CPU. This was measured on
-    # 2026-08-28 and the iGPU lost on every axis, which is the opposite of what the
-    # llamacpp service below was built to test, so it is written down rather than
+    # 2026-08-28 and the iGPU lost on every axis, so it is written down rather than
     # left as a gap someone fills in again.
     #
     # Getting Vulkan running takes two things: `devices: /dev/dri` plus
@@ -166,54 +127,14 @@ services:
     # bandwidth. Prefill was supposed to be the win and it did not materialise either.
     #
     # A discrete GPU over Thunderbolt would change the premise. This iGPU will not.
+    # No authentication, so only the LAN address and loopback (scripts/llm-bench.sh).
     ports:
-      - 11434:11434
+      - {{ ai_lab_lan_ip }}:11434:11434
+      - 127.0.0.1:11434:11434
     networks:
       - ai
 
-{% if ai_lab_model_blob %}
-  # Same GGUF as Ollama above, but served through llama.cpp's Vulkan backend so the
-  # Arrow Lake iGPU (/dev/dri, shared with the media LXC) can take prompt processing.
-  # Token generation is bound by DDR5 bandwidth and won't improve — prefill is the
-  # thing to measure, and the studieplugg map-reduce chunking is prefill-heavy.
-  #
-  # NOT started by default: the model is 42 GB and LXC 201 has 52 GB with no swap, so
-  # llama.cpp and Ollama must never hold it at the same time. Ollama's KEEP_ALIVE=0
-  # unloads after each run; check with `docker exec ollama ollama ps` before starting.
-  #   docker compose --profile bench up -d llamacpp
-  llamacpp:
-    image: {{ ai_lab_llamacpp_image }}
-    container_name: llamacpp
-    profiles:
-      - bench
-    restart: unless-stopped
-    command: >-
-      -m /models/{{ ai_lab_model_blob }}
-      --host 0.0.0.0
-      --port 8080
-      -c {{ ai_lab_llamacpp_ctx }}
-      -t {{ ai_lab_llamacpp_threads }}
-      -ngl {{ ai_lab_llamacpp_ngl }}
-      --parallel 1
-      --no-webui
-    volumes:
-      # Read-only: Ollama owns these blobs, llama.cpp is only a reader.
-      - /opt/ai-lab/ollama/models/blobs:/models:ro
-    devices:
-      - /dev/dri:/dev/dri
-    group_add:
-      - "993"
-      - "44"
-    ports:
-      # Loopback only: llama-server has no auth and allows all CORS origins. The
-      # studieplugg pipeline runs on this host anyway, so it never needs the LAN.
-      - 127.0.0.1:{{ ai_lab_llamacpp_port }}:8080
-    networks:
-      - ai
-
-{% endif %}
-  # Open WebUI — chat frontend plus RAG ("chat with your lecture"). The studieplugg
-  # scripts stay the batch path; this is for asking follow-up questions afterwards.
+  # Open WebUI — chat frontend plus RAG over uploaded documents.
   #
   # Embeddings run through Ollama rather than Open WebUI's bundled sentence-transformers,
   # so there is one model store to manage and no surprise download on first upload.
@@ -238,6 +159,8 @@ services:
       - {{ ai_lab_lan_ip }}:{{ ai_lab_openwebui_port }}:8080
     networks:
       - ai
+
+{% endif %}
 
 networks:
   ai:

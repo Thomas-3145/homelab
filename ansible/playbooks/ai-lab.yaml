@@ -1,4 +1,7 @@
 ---
+# Without --limit this touches both LXCs and restarts their containers. For one of them:
+#   --limit pve2,ai-lab   or   --limit pve1,ollama
+
 - name: Configure GPU passthrough on pve2
   hosts: pve2
   become: true
@@ -50,8 +53,47 @@
       when: lxc_config.changed
       changed_when: true
 
-- name: Configure ai-lab
-  hosts: ai-lab
+- name: Give the ollama LXC on pve1 a TUN device for Tailscale
+  hosts: pve1
+  become: true
+  vars:
+    ollama_vmid: 204
+  tasks:
+    - name: Add TUN passthrough to the LXC config
+      ansible.builtin.lineinfile:
+        path: "/etc/pve/lxc/{{ ollama_vmid }}.conf"
+        line: "{{ item }}"
+        state: present
+      register: ollama_lxc_config
+      loop:
+        - "lxc.cgroup2.devices.allow: c 10:200 rwm"
+        - "lxc.mount.entry: /dev/net/tun dev/net/tun none bind,create=file 0 0"
+
+    # Tested on its own, so a run that stopped before the reboot is repaired by the next.
+    - name: Check for the TUN device in the LXC
+      ansible.builtin.command: pct exec {{ ollama_vmid }} -- test -c /dev/net/tun
+      register: ollama_tun
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Restart LXC to apply the TUN device
+      ansible.builtin.command: pct reboot {{ ollama_vmid }}
+      when: ollama_lxc_config.changed or ollama_tun.rc != 0
+      changed_when: true
+
+    # The next play probes each SSH port for 3 s only.
+    - name: Wait until SSH listens in the LXC
+      ansible.builtin.command: pct exec {{ ollama_vmid }} -- ss -Hltn "sport = :22 or sport = :22456"
+      register: ollama_ssh_listening
+      until: ollama_ssh_listening.stdout | default('') | length > 0
+      retries: 30
+      delay: 2
+      changed_when: false
+      when: not ansible_check_mode
+
+- name: Configure ai-lab and ollama
+  hosts: ai-lab:ollama
   become: true
   gather_facts: false
 
@@ -79,7 +121,7 @@
 
     - name: Fail if neither SSH port is reachable
       ansible.builtin.fail:
-        msg: "ai-lab ({{ ansible_host }}) is not reachable on port 22 or 22456."
+        msg: "{{ inventory_hostname }} ({{ ansible_host }}) is not reachable on port 22 or 22456."
       when: ai_ssh_probe.results | selectattr('failed', 'equalto', false) | list | length == 0
       tags: always
 

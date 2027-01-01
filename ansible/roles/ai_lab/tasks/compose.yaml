@@ -1,48 +1,24 @@
 ---
-- name: Create config and pipeline directories
+- name: Create config directories
   ansible.builtin.file:
     path: "/opt/ai-lab/{{ item }}"
     state: directory
     mode: "0755"
-  loop:
-    # 'whisper' is deliberately absent: the old faster_whisper cache (~6 GB) was
-    # removed 2026-08-30 with the onerahmet image it belonged to. Recreating the
-    # directory here would just leave an empty one behind.
-    - ollama
-    - inbox
-    - out
-    - work
-    # Build context for the OpenVINO Whisper image, plus its HF model cache.
-    - whisper-ov
-    - whisper-ov/models
+  # 'whisper' is deliberately absent: the old faster_whisper cache (~6 GB) was
+  # removed 2026-08-30 with the onerahmet image it belonged to. Recreating the
+  # directory here would just leave an empty one behind.
+  #
+  # whisper-ov is the build context for the OpenVINO Whisper image, plus its HF
+  # model cache.
+  loop: >-
+    {{ (ai_lab_llm_enabled | ternary(['ollama'], []))
+       + (ai_lab_whisper_ov_enabled | ternary(['whisper-ov', 'whisper-ov/models'], [])) }}
 
 - name: Create compose directory
   ansible.builtin.file:
     path: /opt/ai-lab
     state: directory
     mode: "0755"
-
-# The GGUF path is only known once Ollama has pulled the model (pipeline.yaml, which
-# runs after this). On a first bootstrap these resolve to nothing and the llamacpp
-# service is simply omitted; the next run picks it up.
-- name: Check whether the LLM model has been pulled
-  ansible.builtin.stat:
-    path: "{{ ai_lab_ollama_manifest }}"
-  register: ai_lab_manifest
-
-- name: Read the Ollama manifest
-  ansible.builtin.slurp:
-    src: "{{ ai_lab_ollama_manifest }}"
-  register: ai_lab_manifest_raw
-  when: ai_lab_manifest.stat.exists
-
-- name: Resolve the GGUF blob filename
-  ansible.builtin.set_fact:
-    ai_lab_model_blob: >-
-      {{ (ai_lab_manifest_raw.content | b64decode | from_json).layers
-         | selectattr('mediaType', 'eq', 'application/vnd.ollama.image.model')
-         | map(attribute='digest') | first | replace(':', '-') }}
-  when: ai_lab_manifest.stat.exists
 
 # No published image carries both Intel's NPU user-mode stack and an ASR server, so
 # this one is built on the host from a two-file context.

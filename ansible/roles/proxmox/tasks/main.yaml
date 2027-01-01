@@ -16,7 +16,6 @@
 
 - name: Disable a deep CPU idle state
   ansible.builtin.import_tasks: cpu_idle.yaml
-  when: proxmox_cpu_idle_disable_state | string | length > 0
   tags: cpu-idle
 
 - name: Cap CPU sustained power

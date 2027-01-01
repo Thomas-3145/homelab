@@ -5,5 +5,6 @@
 - name: Deploy compose stack
   ansible.builtin.import_tasks: compose.yaml
 
-- name: Install study pipeline
-  ansible.builtin.import_tasks: pipeline.yaml
+- name: Pull the LLM models
+  ansible.builtin.import_tasks: models.yaml
+  when: ai_lab_llm_enabled | bool

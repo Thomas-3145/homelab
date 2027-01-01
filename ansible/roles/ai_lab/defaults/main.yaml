@@ -1,4 +1,9 @@
 ---
+# Ollama, its models and Open WebUI. The role serves two LXCs: ai-lab (pve2) for Whisper
+# and ollama (pve1) for the models. Set per host in the inventory; the Whisper container
+# has its own switch, ai_lab_whisper_ov_enabled.
+ai_lab_llm_enabled: true
+
 # Models pulled into Ollama. EVERY consumer of this Ollama must have its model listed
 # here: an Ansible rebuild of this LXC pulls exactly this list, and a model missing
 # from it fails at the consumer, not here.
@@ -11,8 +16,7 @@
 # parameters. Nothing measured favoured keeping it, and it held 42 GB of a 177 GB
 # rootfs that was 72% full.
 ai_lab_llm_models:
-  - "qwen3.6:35b-a3b" # also Karakeep's tagging, kubernetes/apps/karakeep/web.yaml
-  - "{{ ai_lab_lecture_model }}"
+  - "qwen3.6:35b-a3b" # Karakeep's tagging, kubernetes/apps/karakeep/web.yaml
   - "{{ ai_lab_embedding_model }}"
   - "{{ ai_lab_karakeep_embedding_model }}"
 
@@ -21,82 +25,16 @@ ai_lab_llm_models:
 # kubernetes/apps/karakeep/web.yaml.
 ai_lab_karakeep_embedding_model: "embeddinggemma"
 
-# The model ~/dev/lecture-assistant runs against this Ollama, for live classification
-# and answering of spoken questions during a lecture. Listed here because it was a
-# hand pull: an Ansible rebuild would have dropped it, and lecture.sh refuses to start
-# when MODEL is not pulled — which you would discover mid-lecture.
-#
-# qwen3:8b, and deliberately NOT the faster qwen3.6:35b-a3b nor granite4.1:8b.
-# Measured over that project's tests/golden.tsv 2026-08-18:
-#
-#   qwen3:8b          21/21 verdicts    6.6 tok/s
-#   qwen3.6:35b-a3b   19/21            15.4 tok/s   calls two real questions noise
-#   granite4.1:8b     15/21                         answers statements as questions
-#
-# The 35B is 2.3x faster and still wrong for this job: a missed question means the
-# tool is silent exactly when the lecturer asked something. The prompts there are
-# co-tuned with qwen3:8b and do not transfer. See docs/decisions/0001-latency-budget.md
-# in that repo before changing this.
-#
-# Note this is the same Ollama the batch pipeline uses, but a different model from
-# ai_lab_llm_model — the two workloads have opposite requirements.
-ai_lab_lecture_model: "qwen3:8b"
-
 # Embedding model backing Open WebUI's RAG. Small (~275 MB) and served by the same
 # Ollama instance, so there is only one model store to manage.
 ai_lab_embedding_model: "nomic-embed-text"
 
 # Open WebUI listens on the LAN address only — see the compose template for why.
-ai_lab_lan_ip: "192.168.10.41"
+ai_lab_lan_ip: "{{ ansible_host }}"
 ai_lab_openwebui_port: 3000
 
-# The one the studieplugg pipeline actually uses — switching is a one-line change.
-# Measured against llama3.3:70b on the same lecture with the same inputs: 21x faster,
-# and better output. It pulled the lecturer names, course code and excursion dates out
-# of the slide PDF, and corrected "van der Waals" where Whisper had heard "vannevals"
-# and the 70B had copied the error through.
-ai_lab_llm_model: "qwen3.6:35b-a3b"
-
-# Context window for the pipeline. 8192 came from llama3.3:70b, whose KV cache at
-# 32768 OOM-killed the server on this LXC's 52 GB. It is too small for the MoE: a
-# lecture reduce step measured a 6841-token prompt (four partial summaries plus the
-# slide-PDF reference), leaving 1351 tokens for the answer and truncating the summary
-# mid-heading. The MoE's KV cache is a fraction of the 70B's, so it has the headroom.
-#
-# Drop this back to 8192 if switching the pipeline to llama3.3:70b.
-ai_lab_num_ctx: 32768
-
-# Transcripts longer than this get map-reduced; shorter ones are summarised in a single
-# pass. A lecture now fits in 32768 whole, so single-pass is possible — but measured
-# worse. Raising this to 14000 dropped the course code, the excursion details and the
-# Oddo-Harkins rule from the F1 summary.
-#
-# Map-reduce has a property that looked like pure loss but is not: it *guarantees
-# coverage*. Every chunk is summarised on its own, so nothing can be skipped. Given the
-# whole transcript at once the model compresses harder and picks what to keep.
-#
-# Keep 3000 unless someone re-measures output quality, not just speed.
-ai_lab_chunk_words: 3000
-
-# Vision: send the figure-heavy slides to the model as images alongside the extracted
-# text. pdftotext gets the words but drops everything drawn — structural formulas,
-# phase diagrams, abundance plots, the periodic table figures — which on a chemistry
-# course is a lot of the content.
-#
-# Pages are picked by how many images they embed (pdfimages), not by how little text
-# they hold: "least text" selects blank and transition slides.
-#
-# OFF by default: measured, it made the F1 summary worse, not better. Eight images cost
-# ~6000 context tokens and cut generation from 14.2 to 5.0 tok/s, and the slide text
-# they were meant to complement got crowded out — every course detail disappeared.
-#
-# The mechanism was never isolated (the same run also switched to single-pass), so this
-# is worth revisiting with one variable at a time. Until then it stays off.
-ai_lab_vision_slides: 0
-ai_lab_vision_width: 1024
-
 # Ollama threads. Measured on qwen3.6:35b-a3b over the six P-cores (host CPUs 0-5,
-# which the studieplugg helpers pin the LXC to for the duration of a run):
+# which LXC 201 is pinned to):
 #
 #   6 threads   89.0 prefill / 14.2 generation   <- best
 #   5 threads   78.4 / 13.5
@@ -124,72 +62,8 @@ ai_lab_vision_width: 1024
 # callers that cannot send num_thread themselves.
 ai_lab_num_thread: 6
 
-# The whisper-ov service in this LXC, 3.3x faster than the pve3 one it replaced with
-# no loss of content (see the measurements further down). localhost, not the LAN
-# address: the pipeline runs inside this LXC, so this saves uploading every lecture
-# part over the network to reach a service on the same host.
-ai_lab_whisper_url: "http://localhost:9000"
-
-# Ollama stores each model layer as a plain file under models/blobs; the layer with
-# mediaType application/vnd.ollama.image.model *is* the GGUF. llama.cpp can read it
-# directly, so the benchmark container reuses what Ollama already downloaded instead
-# of keeping a second multi-GB copy.
-# Assumes a library model (no namespace). A user-namespaced model such as
-# someone/model would live under registry.ollama.ai/someone/model/<tag> instead.
-ai_lab_ollama_manifest: >-
-  /opt/ai-lab/ollama/models/manifests/registry.ollama.ai/library/{{ ai_lab_llm_model | replace(':', '/') }}
-
-# Resolved from the manifest above at run time; empty until the model has been pulled,
-# which leaves the llamacpp service out of the compose file entirely.
-ai_lab_model_blob: ""
-
-# llama.cpp with the Vulkan backend, to measure what the Arrow Lake iGPU is worth on
-# prompt processing versus Ollama's CPU path. Behind the 'bench' compose profile — see
-# the template for why it must not run alongside Ollama.
-ai_lab_llamacpp_image: "ghcr.io/ggml-org/llama.cpp:server-vulkan"
-ai_lab_llamacpp_port: 8080
-ai_lab_llamacpp_ctx: 8192      # matches NUM_CTX in the studieplugg pipeline
-ai_lab_llamacpp_threads: 6     # LXC 201 has 6 cores
-ai_lab_llamacpp_ngl: 99        # offload everything; lower it if the iGPU can't allocate
-
-# ntfy topic pinged when a pipeline run finishes (empty = no notification).
-# The public hostname doesn't hairpin from inside the LAN, so reach ntfy via the
-# ingress-nginx LB IP using --resolve (keeps the valid ntfy.3145.blog TLS cert).
-ai_lab_ntfy_url: "https://ntfy.3145.blog/studieplugg"
-ai_lab_ntfy_resolve: "ntfy.3145.blog:443:192.168.10.200"
-
-# --- KB-Whisper for lecture-assistant ----------------------------------------------
-# A second whisper-ov container: same image, different model, different port. It
-# serves ~/dev/lecture-assistant (WHISPER_URL defaults to :9002 there), which posts a
-# few seconds of spoken question and needs the text back in well under a second. That
-# is the opposite of the batch pipeline's workload, where a lecture is transcribed
-# once and accuracy is everything.
-#
-# KBLab's Swedish-trained Whisper, small, exported to OpenVINO int8. The batch
-# argument for large-v3 — that turbo silently drops whole passages — does not carry
-# over to a ten-word question, and lecture-assistant measured 0.6 s for the Whisper
-# step on 2026-08-26 against 7.7 s for large-v3 in its earlier DESIGN.md numbers.
-# (Those two are not a controlled pair: different dates and hosts. The choice is
-# lecture-assistant's and documented there.)
-#
-# THIS RAN AS A HAND-STARTED CONTAINER UNTIL 2026-08-30. It carried this compose
-# project's labels without being a service in the file, so the next `docker compose
-# up` — i.e. any ansible-playbook run — would have removed it, and lecture.sh would
-# have failed its Whisper preflight with no obvious cause.
-#
-# REMAINING GAP: the model directory itself is still a manual artifact. It is a local
-# path under the shared HF cache, not a hub id, so a rebuild of this LXC restores the
-# container but not its model. Converting it with optimum-intel from an Ansible task
-# is the open work.
-ai_lab_whisper_kb_enabled: true
-ai_lab_whisper_kb_port: 9002
-ai_lab_whisper_kb_model: "/models/kb-whisper-small-int8-ov"
-ai_lab_whisper_kb_device: "CPU"
-ai_lab_whisper_kb_language: "sv"
-
 # --- Whisper through OpenVINO ------------------------------------------------------
-# One image, one device knob. large-v3 int8 on pve2's E-cores is what the pipeline
-# uses; NPU and GPU stay reachable by changing ai_lab_whisper_ov_device alone.
+# One image, one device knob. large-v3 int8 on the CPU is in use; NPU and GPU stay reachable by changing ai_lab_whisper_ov_device alone.
 #
 # WHY CPU AND NOT THE NPU. The NPU is much faster, and unusable anyway:
 #

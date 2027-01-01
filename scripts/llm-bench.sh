@@ -3,7 +3,7 @@
 # thermally. Runs from the workstation; drives pve2 over SSH.
 #
 # Two backends:
-#   ollama   — what the studieplugg pipeline actually runs. Works for every model.
+#   ollama   — what the services use. Works for every model.
 #   llamacpp — upstream llama.cpp, the only way to test Arc iGPU offload (-g), but it
 #              cannot read Ollama's GGUF for newer architectures. qwen3.6:35b-a3b for
 #              instance fails with "qwen35moe.rope.dimension_sections has wrong array
@@ -11,7 +11,7 @@
 #
 # Usage: ./scripts/llm-bench.sh [options]
 #   -b <backend>  ollama | llamacpp                           (default: ollama)
-#   -m <model>    Ollama model name                           (default: llama3.3:70b)
+#   -m <model>    Ollama model name                           (default: qwen3.6:35b-a3b)
 #   -c <cpuset>   Host CPUs to pin LXC 201 to                 (default: leave as-is)
 #   -t <threads>  Thread count                                (default: 6)
 #   -g <ngl>      Layers to offload to the Arc iGPU (llamacpp only, 0 = CPU)
@@ -22,6 +22,7 @@
 #
 # Examples:
 #   ./scripts/llm-bench.sh -m qwen3.6:35b-a3b -c 6-13 -l "MoE E-cores"
+#   PVE=192.168.10.11 VMID=204 ./scripts/llm-bench.sh -t 8 -l "pve1, 8 threads"
 #   ./scripts/llm-bench.sh -b llamacpp -m llama3.3:70b -g 99 -l "70B iGPU"
 #
 # Results append to /root/llm-bench-results.tsv on pve2, one row per invocation:
@@ -41,7 +42,7 @@ set -euo pipefail
 PVE=${PVE:-192.168.10.12}
 VMID=${VMID:-201}
 BACKEND=ollama
-MODEL=llama3.3:70b
+MODEL=qwen3.6:35b-a3b
 CPUSET=""          # empty = do not touch the pinning
 THREADS=6
 NGL=0
@@ -171,8 +172,9 @@ trap 'exit 129' HUP
 # cleanup instead of killing the shell outright.
 trap 'exit 141' PIPE
 
-throttle() { t=0; for f in /sys/devices/system/cpu/cpu*/thermal_throttle/package_throttle_count; do [ -r "$f" ] && t=$((t + $(cat "$f"))); done; echo "$t"; }
-pkgtemp()  { sensors 2>/dev/null | awk '/Package id 0/ {gsub(/[+°C]/,"",$4); print $4; exit}'; }
+# AMD has no such counters, so report n/a there instead of a false 0.
+throttle() { ls /sys/devices/system/cpu/cpu0/thermal_throttle >/dev/null 2>&1 || { echo n/a; return; }; t=0; for f in /sys/devices/system/cpu/cpu*/thermal_throttle/package_throttle_count; do [ -r "$f" ] && t=$((t + $(cat "$f"))); done; echo "$t"; }
+pkgtemp()  { sensors 2>/dev/null | awk '/Package id 0/ {v=$4} /^Tctl/ {v=$2} v {gsub(/[+°C]/,"",v); print v; exit}'; }
 
 # Build the prompt on the target. /tmp is cleared on boot, so never assume a previous
 # run left it behind. Same sentence count for every run so numbers stay comparable.
@@ -257,6 +259,7 @@ done
 printf '\n' >&2
 wait $bench_pid
 t1=$(throttle)
+if [ "$t0" = n/a ]; then throttled=n/a; else throttled=$((t1 - t0)); fi
 
 got=$(wc -l < /tmp/bench-reps.tsv)
 [ "$got" -eq "$REPS" ] || { echo "bara $got av $REPS reps gav svar — mätningen skrivs inte" >&2; exit 1; }
@@ -300,6 +303,6 @@ if [ -s "$OUT" ] && [ "$(head -1 "$OUT")" != "$(printf "$HEADER")" ]; then
 fi
 [ -s "$OUT" ] || printf "$HEADER\n" > "$OUT"
 printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-  "$LABEL" "$REPS" "$prompt_n" "$prefill_med" "$gen_med" "$gen_min" "$gen_max" "$tmax" "$((t1 - t0))" >> "$OUT"
+  "$LABEL" "$REPS" "$prompt_n" "$prefill_med" "$gen_med" "$gen_min" "$gen_max" "$tmax" "$throttled" >> "$OUT"
 column -t -s "$(printf '\t')" "$OUT"
 REMOTE

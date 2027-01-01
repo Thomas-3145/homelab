@@ -903,7 +903,7 @@ Use Kubernetes node affinity:
 **Proxmox hosts (pve1, pve2, pve3):**
 - [x] **Ansible role for Proxmox hosts**: `roles/proxmox` — key-only SSH, fail2ban, unattended-upgrades. SSH stays on port 22 because the Proxmox nodes use it between themselves.
 - [x] **Third Proxmox node (AM5)**: joined as pve1 2027-01-01.
-- [ ] **Decide what runs on pve1**: it is off the UPS battery, so etcd there is a trade-off. See `runbooks/pve1-decommission.md` (Longhorn zones).
+- [x] **Decide what runs on pve1**: cp-01 and worker-01 moved there 2027-01-01. Ollama and Open WebUI are next.
 
 **Networking:**
 - [ ] **Replace ingress-nginx**: upstream was archived in March 2026, so new CVEs are not fixed. The replacement must support the authentik check in front of Longhorn (`auth-url`) and the body size and timeout settings on Vikunja and Karakeep.

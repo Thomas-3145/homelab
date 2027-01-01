@@ -66,8 +66,7 @@ resource "proxmox_virtual_environment_container" "arr_stack" {
   }
 }
 
-# AI lab: local Whisper large-v3 (lecture/YouTube transcription) and, later,
-# Ollama + Open WebUI for LLM summaries. Kept separate from the arr-stack LXC so
+# AI lab: local Whisper, plus Ollama + Open WebUI until they move to the ollama LXC. Kept separate from the arr-stack LXC so
 # AI experiments don't touch the media services; shares the Arc iGPU via /dev/dri.
 resource "proxmox_virtual_environment_container" "ai_lab" {
   node_name = "pve2"
@@ -110,9 +109,8 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
 
   disk {
     datastore_id = var.vm_datastore
-    # 180 GB: llama3.3:70b (~42 GB) and qwen3.6:35b-a3b (~22 GB) are kept side by
-    # side while their speed and output quality are compared, plus Open WebUI and
-    # its RAG store. vmdata has ~1.2 TB free.
+    # Models, Open WebUI and its RAG store. A disk can only grow, so it stays at 180 GB
+    # after Ollama moves.
     size = 180
   }
 
@@ -131,6 +129,80 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
   # shrink this cap first — cp-02 runs etcd.
   memory {
     dedicated = 53248
+  }
+
+  lifecycle {
+    ignore_changes = [initialization, operating_system]
+  }
+}
+
+# Ollama + Open WebUI, split from ai-lab so models get pve1's RAM and cores while Whisper
+# stays on pve2. CPU only. Configured by ansible/playbooks/ai-lab.yaml.
+#
+# pve1 needs the template before the first apply:
+#   pveam download local ubuntu-24.04-standard_24.04-2_amd64.tar.zst
+resource "proxmox_virtual_environment_container" "ollama" {
+  node_name = "pve1"
+  vm_id     = 204
+
+  unprivileged = true
+
+  features {
+    nesting = true
+  }
+
+  initialization {
+    hostname = "ollama"
+
+    dns {
+      servers = ["1.1.1.1", "8.8.8.8"]
+    }
+
+    ip_config {
+      ipv4 {
+        address = "192.168.10.42/24"
+        gateway = "192.168.10.1"
+      }
+    }
+
+    user_account {
+      keys = [file(pathexpand(var.ssh_public_key_path))]
+    }
+  }
+
+  network_interface {
+    name   = "eth0"
+    bridge = "vmbr0"
+  }
+
+  operating_system {
+    template_file_id = "local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst"
+    type             = "ubuntu"
+  }
+
+  # System, Docker and Open WebUI's data.
+  disk {
+    datastore_id = var.vm_datastore
+    size         = 40
+  }
+
+  # Models. A mount point is left out of PBS backups by default, which is right here:
+  # Ansible pulls them again.
+  mount_point {
+    path   = "/opt/ai-lab/ollama"
+    volume = var.vm_datastore
+    size   = "200G"
+  }
+
+  # More cores than Ollama's threads, so the scheduler can give each thread its own
+  # physical core. The k3s VMs go first through the weight on qemu.slice.
+  cpu {
+    cores = 16
+  }
+
+  # A cap, not a reservation: Ollama unloads at idle. pve1 has 123 GB usable.
+  memory {
+    dedicated = 65536
   }
 
   lifecycle {
