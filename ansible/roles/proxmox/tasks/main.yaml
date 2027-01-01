@@ -27,6 +27,11 @@
   when: proxmox_qemu_cpu_weight | string | length > 0
   tags: cpu-weight
 
+- name: Control the front fan
+  ansible.builtin.import_tasks: front_fan.yaml
+  when: proxmox_front_fan_enabled | bool
+  tags: front-fan
+
 - name: Apply kernel tunables
   ansible.builtin.import_tasks: sysctl.yaml
   when: proxmox_sysctl_settings | length > 0

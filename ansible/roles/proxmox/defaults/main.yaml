@@ -33,6 +33,13 @@ proxmox_qemu_cpu_weight: ""
 # test. In real VM moves it fell from about 20 700 to 1 600, not to 0. Idle power was the same.
 proxmox_cpu_idle_disable_state: ""
 
+# Control the front fan from Linux (ASUS B850-I, chip nct6799, header CHA_FAN = pwm1).
+# The BIOS curve runs it at 100 % (3200 rpm) under AI load. Measured at 60 %: clearly
+# quieter, CPU unchanged at about 85 C, NVMe +4 C. The chip's own automatic mode can be given
+# a new curve, but it froze at one speed during tests (2027-01-01), so a service does it.
+# Setting this back to false does not remove it: systemctl disable --now front-fan, reboot.
+proxmox_front_fan_enabled: false
+
 # Kernel tunables, written as one drop-in in /etc/sysctl.d. Empty = change nothing.
 #
 # vm.swappiness — Debian ships 60, which is tuned for a desktop where swapping an idle

@@ -1,0 +1,14 @@
+[Unit]
+Description=Front fan speed from CPU and SSD temperature
+
+[Service]
+ExecStartPre=/sbin/modprobe nct6775
+ExecStart=/usr/local/sbin/front-fan
+# Also runs after a crash or a kill: fixed full speed until the service is back.
+ExecStopPost=/bin/sh -c 'for h in /sys/class/hwmon/hwmon*; do \
+  if [ "$(cat $h/name)" = nct6799 ]; then echo 1 > $h/pwm1_enable; echo 255 > $h/pwm1; fi; done'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

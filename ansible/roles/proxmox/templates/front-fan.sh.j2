@@ -1,0 +1,63 @@
+#!/bin/bash
+# Managed by Ansible (roles/proxmox). Sets the front fan from the CPU and SSD temperatures.
+# front-fan.service gives the fan full speed whenever this script stops, for any reason.
+set -eu
+
+# CPU temperature and hottest SSD in whole degrees -> PWM 0-255.
+# 20 % up to 50 C, then evenly up to 60 % at 80 C. Full from 93 C, or from 62 C on an SSD
+# (the boot SSD warns at 67).
+target() {
+  if [ "$1" -ge 93 ] || [ "$2" -ge 62 ]; then echo 255
+  elif [ "$1" -ge 80 ]; then echo 153
+  elif [ "$1" -le 50 ]; then echo 51
+  else echo $((51 + ($1 - 50) * 102 / 30)); fi
+}
+
+# Whole degrees from a sensor file. An empty or odd reading must stop the script: bash would
+# count it as 0 C and slow the fan down.
+degrees() {
+  local v
+  IFS= read -r v <"$1" && [[ $v =~ ^[1-9][0-9]{3,5}$ ]] || { echo "bad reading from $1" >&2; return 1; }
+  echo $((v / 1000))
+}
+
+if [ "${1:-}" = --test ]; then
+  if degrees /dev/null 2>/dev/null; then echo "FAIL: empty reading accepted"; exit 1; fi
+  for c in "40 40 51" "50 40 51" "65 40 102" "80 40 153" "92 40 153" "93 40 255" "40 62 255"; do
+    read -r cpu ssd want <<<"$c"
+    got=$(target "$cpu" "$ssd")
+    [ "$got" = "$want" ] || { echo "FAIL $c: got $got"; exit 1; }
+  done
+  echo ok
+  exit
+fi
+
+# hwmon numbers change between boots, so look the chips up by name.
+ssds=()
+for h in /sys/class/hwmon/hwmon*; do
+  case $(<"$h/name") in
+    nct6799) fan=$h/pwm1 ;;
+    k10temp) cpu=$h/temp1_input ;;
+    nvme) ssds+=("$h/temp1_input") ;;
+  esac
+done
+: "${fan:?no nct6799 chip}" "${cpu:?no k10temp sensor}"
+# Both SSDs, or systemd tries again: one can register late at boot.
+[[ -v ssds[1] ]] || { echo "fewer than two NVMe sensors" >&2; exit 1; }
+
+echo 1 >"${fan}_enable"
+now=$(<"$fan")
+while :; do
+  c=$(degrees "$cpu")
+  hot=0
+  for s in "${ssds[@]}"; do
+    t=$(degrees "$s")
+    if [ "$t" -gt "$hot" ]; then hot=$t; fi
+  done
+  want=$(target "$c" "$hot")
+  # Up at once, down slowly, so that short peaks do not make the fan surge.
+  if [ "$want" -lt "$now" ]; then want=$((now - want > 3 ? now - 3 : want)); fi
+  echo "$want" >"$fan"
+  now=$want
+  sleep 2
+done

@@ -1,0 +1,26 @@
+---
+# Quiet front fan. See defaults/main.yaml for why.
+
+- name: Install the front fan script
+  ansible.builtin.template:
+    src: front-fan.sh.j2
+    dest: /usr/local/sbin/front-fan
+    mode: "0755"
+    validate: bash %s --test
+  notify: Restart front-fan
+
+- name: Install the front fan unit
+  ansible.builtin.template:
+    src: front-fan.service.j2
+    dest: /etc/systemd/system/front-fan.service
+    mode: "0644"
+  notify: Restart front-fan
+
+- name: Enable and start the front fan service
+  ansible.builtin.systemd:
+    name: front-fan.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  # In check mode the unit file was never written, so systemd cannot see it yet.
+  ignore_errors: "{{ ansible_check_mode }}"
