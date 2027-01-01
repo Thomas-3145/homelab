@@ -1,6 +1,7 @@
-# Two CoreDNS replicas, so losing one node does not stop DNS in the cluster.
-# k3s owns the Deployment and leaves `replicas` unset, so a fixed-size HPA can
-# set it without the two fighting over the manifest.
+# At least two CoreDNS replicas, so losing one node does not stop DNS in the cluster.
+# k3s owns the Deployment and leaves `replicas` unset, so an HPA can set it
+# without the two fighting over the manifest. Max is 3, not 2: the alert
+# KubeHpaMaxedOut fires for as long as an HPA sits at its maximum.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -12,4 +13,4 @@ spec:
     kind: Deployment
     name: coredns
   minReplicas: 2
-  maxReplicas: 2
+  maxReplicas: 3
