@@ -66,8 +66,9 @@ resource "proxmox_virtual_environment_container" "arr_stack" {
   }
 }
 
-# AI lab: local Whisper, plus Ollama + Open WebUI until they move to the ollama LXC. Kept separate from the arr-stack LXC so
-# AI experiments don't touch the media services; shares the Arc iGPU via /dev/dri.
+# AI lab: local Whisper. Ollama and Open WebUI moved to the ollama LXC on 2027-01-01. Kept
+# separate from the arr-stack LXC so AI experiments don't touch the media services; shares the
+# Arc iGPU via /dev/dri.
 resource "proxmox_virtual_environment_container" "ai_lab" {
   node_name = "pve2"
   vm_id     = 201
@@ -109,8 +110,7 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
 
   disk {
     datastore_id = var.vm_datastore
-    # Models, Open WebUI and its RAG store. A disk can only grow, so it stays at 180 GB
-    # after Ollama moves.
+    # Sized for Ollama's models, which are still on it. A disk can only grow.
     size = 180
   }
 
@@ -118,12 +118,12 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
     cores = 6
   }
 
-  # 52 GB cap so a large overnight model fits. It's a cap, not a reservation —
-  # Ollama unloads at idle (keep_alive=0) so daytime usage stays low.
+  # Still sized for Ollama, which has moved. Whisper alone needs far less, so lower this before
+  # the k3s workers get more memory. It's a cap, not a reservation.
   #
   # pve2 RAM budget (62 GB usable): cp-02 6 + worker-02 6 + arr-stack 6
   # + ai-lab 52 = 70 GB of caps. That is deliberate overcommit, valid only because arr-stack
-  # rarely reaches its cap and ai-lab holds RAM only while a model is loaded.
+  # rarely reaches its cap and ai-lab now runs only Whisper.
   # The LIA VM central-01 (105, 6 GB) was destroyed 2026-12-07, which is
   # what makes the remaining overcommit survivable. If a run ever OOMs the host,
   # shrink this cap first — cp-02 runs etcd.

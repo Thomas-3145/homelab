@@ -69,7 +69,8 @@ all:
               # Hardened to 22456 by the common role. The ai-lab playbook
               # auto-detects port 22 on a freshly provisioned LXC during bootstrap.
               ansible_port: 22456
-              # Cutover, once the ollama LXC below is tested: ai_lab_llm_enabled: false
+              # Ollama and Open WebUI moved to the ollama LXC below on 2027-01-01. Only Whisper is left.
+              ai_lab_llm_enabled: false
             ollama:
               # LXC 204 on pve1: Ollama + Open WebUI. Same role and SSH port handling as ai-lab.
               ansible_host: 192.168.10.42

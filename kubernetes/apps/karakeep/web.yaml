@@ -83,7 +83,7 @@ spec:
               value: none
             - name: OPENAI_IMAGE_REASONING_EFFORT
               value: none
-            # Must stay well below Ollama's own window (4096, its default),
+            # Must stay well below Ollama's own window (16384),
             # see above. Raising both costs time: ~8000 tokens hit the 300 s timeout
             # below with granite4.1:8b.
             - name: INFERENCE_CONTEXT_LENGTH

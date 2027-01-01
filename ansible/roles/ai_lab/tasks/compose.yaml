@@ -33,12 +33,12 @@
   when: ai_lab_whisper_ov_enabled
   notify: Restart ai-lab
 
+# No notify: the Start task below already recreates the services that changed, and only those.
 - name: Deploy docker-compose.yaml
   ansible.builtin.template:
     src: docker-compose.yaml.j2
     dest: /opt/ai-lab/docker-compose.yaml
     mode: "0644"
-  notify: Restart ai-lab
 
 - name: Start ai-lab
   community.docker.docker_compose_v2:
