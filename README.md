@@ -102,7 +102,7 @@ and it's the work I want to do.
         ├────────────────┤ │ ├────────────────┤
         │ cp-01      .21 │ │ │ cp-03      .23 │   k3s HA control plane
         │ worker-01  .52 │ │ │ worker-03  .54 │   embedded etcd, one per host
-        │                │ │ │ PBS (VM)   .30 │
+        │ ollama     .42 │ │ │ PBS (VM)   .30 │   ollama is an LXC
         └────────────────┘ │ └────────────────┘
                    ┌───────┴────────┐
                    │   pve2         │

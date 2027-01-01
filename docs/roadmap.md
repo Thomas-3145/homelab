@@ -575,7 +575,7 @@ Added PDBs (`maxUnavailable: 1`) for: Prometheus, Grafana, Alertmanager, Loki, i
 ### Success Criteria
 - ❌ ~~Garage running as S3-compatible backup target~~ — gone with 3145 (2026-05), replaced by R2
 - ✅ Velero backing up the cluster nightly to R2, volume data included since 2026-09-02
-- ✅ PBS backing up LXC 200–201 nightly (since 2026-09-01)
+- ✅ PBS backing up LXC 200, 201 and 204 nightly (since 2026-09-01, 204 since 2027-01-01)
 - ⏳ PBS off-site copy to R2
 - ⏳ Velero restore test
 - ✅ Resource limits on all monitoring pods
@@ -903,7 +903,7 @@ Use Kubernetes node affinity:
 **Proxmox hosts (pve1, pve2, pve3):**
 - [x] **Ansible role for Proxmox hosts**: `roles/proxmox` — key-only SSH, fail2ban, unattended-upgrades. SSH stays on port 22 because the Proxmox nodes use it between themselves.
 - [x] **Third Proxmox node (AM5)**: joined as pve1 2027-01-01.
-- [x] **Decide what runs on pve1**: cp-01 and worker-01 moved there 2027-01-01. Ollama and Open WebUI are next.
+- [x] **Decide what runs on pve1**: cp-01 and worker-01 moved there 2027-01-01, then Ollama and Open WebUI (LXC 204).
 
 **Networking:**
 - [ ] **Replace ingress-nginx**: upstream was archived in March 2026, so new CVEs are not fixed. The replacement must support the authentik check in front of Longhorn (`auth-url`) and the body size and timeout settings on Vikunja and Karakeep.

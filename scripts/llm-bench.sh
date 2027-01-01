@@ -1,6 +1,6 @@
 #!/bin/bash
-# Benchmark a GGUF model on the ai-lab LXC (201, pve2) and record what it cost
-# thermally. Runs from the workstation; drives pve2 over SSH.
+# Benchmark a GGUF model on the ollama LXC (204, pve1) and record what it cost
+# thermally. Runs from the workstation; drives the host over SSH.
 #
 # Two backends:
 #   ollama   — what the services use. Works for every model.
@@ -12,8 +12,8 @@
 # Usage: ./scripts/llm-bench.sh [options]
 #   -b <backend>  ollama | llamacpp                           (default: ollama)
 #   -m <model>    Ollama model name                           (default: qwen3.6:35b-a3b)
-#   -c <cpuset>   Host CPUs to pin LXC 201 to                 (default: leave as-is)
-#   -t <threads>  Thread count                                (default: 6)
+#   -c <cpuset>   Host CPUs to pin the LXC to, not for 204    (default: leave as-is)
+#   -t <threads>  Thread count                                (default: 8)
 #   -g <ngl>      Layers to offload to the Arc iGPU (llamacpp only, 0 = CPU)
 #   -n <tokens>   Tokens to generate                          (default: 128)
 #   -p <words>    Prompt length in repeated sentences         (default: 120)
@@ -21,11 +21,10 @@
 #   -l <label>    Label for the results row                   (default: auto)
 #
 # Examples:
-#   ./scripts/llm-bench.sh -m qwen3.6:35b-a3b -c 6-13 -l "MoE E-cores"
-#   PVE=192.168.10.11 VMID=204 ./scripts/llm-bench.sh -t 8 -l "pve1, 8 threads"
-#   ./scripts/llm-bench.sh -b llamacpp -m llama3.3:70b -g 99 -l "70B iGPU"
+#   ./scripts/llm-bench.sh -m gemma4:26b-a4b-it-q4_K_M -l "Gemma 4"
+#   PVE=192.168.10.12 VMID=201 ./scripts/llm-bench.sh -b llamacpp -m llama3.3:70b -g 99 -l "70B iGPU"
 #
-# Results append to /root/llm-bench-results.tsv on pve2, one row per invocation:
+# Results append to /root/llm-bench-results.tsv on the host, one row per invocation:
 # the median of the warm reps, with the spread beside it.
 #
 # The first rep is always discarded. It pays model load and page-faults for weights
@@ -39,12 +38,12 @@
 # to the E-cores once its normal home became the P-cores (0-5).
 set -euo pipefail
 
-PVE=${PVE:-192.168.10.12}
-VMID=${VMID:-201}
+PVE=${PVE:-192.168.10.11}
+VMID=${VMID:-204}
 BACKEND=ollama
 MODEL=qwen3.6:35b-a3b
 CPUSET=""          # empty = do not touch the pinning
-THREADS=6
+THREADS=8
 NGL=0
 NTOK=128
 PWORDS=120
@@ -227,15 +226,16 @@ t0=$(throttle); tmax=0
 # dash's echo expand the \n escapes inside the JSON and corrupts the document.
 #
 # Ollama reports counts and nanosecond durations rather than rates, so derive the
-# rates here to keep both backends in the same units.
+# rates here to keep both backends in the same units. A random number starts
+# each prompt, or the server reuses the previous rep's work and prefill looks too fast.
 one_rep() {
   if [ "$BACKEND" = "ollama" ]; then
-    pct exec "${VMID}" -- sh -c "curl -fsS --max-time 7200 localhost:11434/api/generate -d @/tmp/bench-req.json \
-      | jq -r '[.prompt_eval_count,
-                (.prompt_eval_count / (.prompt_eval_duration / 1000000000)),
+    pct exec "${VMID}" -- sh -c "jq --arg r ${RANDOM} '.prompt = \$r + \" \" + .prompt' /tmp/bench-req.json | curl -fsS --max-time 7200 localhost:11434/api/generate -d @- \
+      | jq -r '(.prompt_eval_count - (.prompt_eval_cached_count // 0)) as \$n | [\$n,
+                (\$n / (.prompt_eval_duration / 1000000000)),
                 (.eval_count / (.eval_duration / 1000000000))] | @tsv'"
   else
-    pct exec "${VMID}" -- sh -c "curl -fsS --max-time 7200 localhost:8099/completion -d @/tmp/bench-req.json \
+    pct exec "${VMID}" -- sh -c "jq --arg r ${RANDOM} '.prompt = \$r + \" \" + .prompt' /tmp/bench-req.json | curl -fsS --max-time 7200 localhost:8099/completion -d @- \
       | jq -r '[.timings.prompt_n, .timings.prompt_per_second, .timings.predicted_per_second] | @tsv'"
   fi
 }

@@ -188,7 +188,7 @@ Two traps hit on 2026-08-23:
 Storage is cluster-wide, but the *job* runs per node — expect one vzdump task on
 each node that runs a guest in the job.
 
-Scope: **LXC 200 and 201** (arr-stack, ai-lab; whisper 202 was removed 2026-12-28), as ADR-002
+Scope: **LXC 200, 201 and 204** (arr-stack, ai-lab, ollama; whisper 202 was removed 2026-12-28), as ADR-002
 says the k3s VMs can be rebuilt from code. Until 2026-09-01 the job covered the six k3s VMs.
 arr-stack's media disk has `backup=0`: already-compressed media dedupes poorly and would
 blow past the 300 GB datastore. App data is covered separately by Velero.

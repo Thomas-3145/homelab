@@ -189,6 +189,29 @@ large-v3. Different dates and hosts, so not a controlled pair.
 
 The Whisper device and model comparisons are in `ansible/roles/ai_lab/defaults/main.yaml`.
 
+### 6. pve1, 2027-01-01
+
+Ollama runs on pve1 now (Ryzen 9 9950X, DDR5-5600, LXC 204, 8 threads on CPUs 0-15).
+`qwen3.6:35b-a3b`, new prompts for every run so that nothing came from the prompt cache:
+
+| setting | prefill tok/s | prose tok/s | copying a list tok/s |
+|---|---|---|---|
+| **16 CPUs, draft 2, batch 512** | 176-192 | 21 | 31 |
+| exactly 8 CPUs for the 8 threads | 182-186 | 5-7 | 9-11 |
+| draft 0 | 191-202 | 21 | 21 |
+| draft 1 | 185 | 23 | 26 |
+| draft 3 | 182-188 | 19 | 34 |
+| draft 4 | 184-185 | 16 | 36 |
+| batch 1024 or 2048 | 176-191 | 20-21 | 30-32 |
+
+So §2 no longer holds for this model: the build in Ollama has its own draft layer, and it costs
+nothing on prose. Exactly as many CPUs as threads is too few, no matter which cores.
+
+**Prefill figures before this date can be too high.** `scripts/llm-bench.sh` sent the same prompt
+each rep and counted the tokens Ollama reused. Fixed 2027-01-01. Generation was not affected.
+
+The model comparison is in `homelab-hardware/hardware/compute/pve1-ryzen.md`.
+
 ## Alternatives Considered
 
 **A draft model in the Qwen3.6 family.** Impossible — the smallest Qwen3.6 is 27b.
