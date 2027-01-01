@@ -2,7 +2,7 @@
 # morgonkoll.sh — one-shot morning health check for the homelab.
 #
 # Checks, in order:
-#   - Proxmox hosts answer ping (pve2-3)
+#   - Proxmox hosts answer ping (pve1-3)
 #   - UPS status via NUT on pve2 (charge, load, runtime)
 #   - k3s nodes Ready
 #   - pods that are not Running/Completed
@@ -21,7 +21,7 @@ bad()     { printf '  %b✘%b %s\n' "$RED" "$RESET" "$1"; issues=$((issues + 1))
 section() { printf '\n%b%s%b\n' "$BOLD" "$1" "$RESET"; }
 
 section "Proxmox"
-for node in pve2:192.168.10.12 pve3:192.168.10.13; do
+for node in pve1:192.168.10.11 pve2:192.168.10.12 pve3:192.168.10.13; do
   name=${node%%:*} ip=${node##*:}
   if ping -c1 -W1 "$ip" >/dev/null 2>&1; then
     ok "$name ($ip)"

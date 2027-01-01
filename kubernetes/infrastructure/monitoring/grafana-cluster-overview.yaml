@@ -541,7 +541,7 @@ data:
               },
               "targets": [{
                 "editorMode": "code",
-                "expr": "node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\"platform_coretemp.*|0000:00:08.*|1000120000.*\",sensor=\"temp1\"}",
+                "expr": "node_hwmon_temp_celsius{nodename=~\"pve1|pve2|pve3\",chip=~\"platform_coretemp.*|pci0000:00_0000:00:18_3\",sensor=\"temp1\"}",
                 "legendFormat": "{{nodename}}", "range": true, "refId": "A"
               }],
               "title": "CPU temp", "type": "timeseries"
@@ -725,13 +725,13 @@ data:
                 {
                   "datasource": { "type": "prometheus", "uid": "prometheus" },
                   "editorMode": "code",
-                  "expr": "rate(node_network_receive_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nic[0-9]|eth[0-9]|enp.*\"}[5m])",
+                  "expr": "rate(node_network_receive_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nic[0-9]|eth[0-9]|en[px].*\"}[5m])",
                   "legendFormat": "{{nodename}} {{device}} in", "range": true, "refId": "A"
                 },
                 {
                   "datasource": { "type": "prometheus", "uid": "prometheus" },
                   "editorMode": "code",
-                  "expr": "-rate(node_network_transmit_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nic[0-9]|eth[0-9]|enp.*\"}[5m])",
+                  "expr": "-rate(node_network_transmit_bytes_total{nodename=~\"pve1|pve2|pve3\",device=~\"nic[0-9]|eth[0-9]|en[px].*\"}[5m])",
                   "legendFormat": "{{nodename}} {{device}} out", "range": true, "refId": "B"
                 }
               ],
@@ -957,13 +957,13 @@ data:
                 {
                   "datasource": { "type": "prometheus", "uid": "prometheus" },
                   "editorMode": "code",
-                  "expr": "rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cali.*|flannel.*|cni.*\"} * on(instance) group_left(nodename) node_uname_info{nodename=\"$node\"}[5m])",
+                  "expr": "rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cali.*|flannel.*|cni.*\"}[5m]) * on(instance) group_left(nodename) node_uname_info{nodename=\"$node\"}",
                   "legendFormat": "{{device}} in", "range": true, "refId": "A"
                 },
                 {
                   "datasource": { "type": "prometheus", "uid": "prometheus" },
                   "editorMode": "code",
-                  "expr": "-rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cali.*|flannel.*|cni.*\"} * on(instance) group_left(nodename) node_uname_info{nodename=\"$node\"}[5m])",
+                  "expr": "-rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cali.*|flannel.*|cni.*\"}[5m]) * on(instance) group_left(nodename) node_uname_info{nodename=\"$node\"}",
                   "legendFormat": "{{device}} out", "range": true, "refId": "B"
                 }
               ],

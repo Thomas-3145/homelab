@@ -43,6 +43,10 @@ spec:
             additionalScrapeConfigs:
               - job_name: node-exporter-physical
                 static_configs:
+                  - targets: ["192.168.10.11:9100"]
+                    labels:
+                      job: node-exporter
+                      nodename: pve1
                   - targets: ["192.168.10.12:9100"]
                     labels:
                       job: node-exporter
@@ -175,14 +179,14 @@ spec:
                       severity: critical
                     annotations:
                       summary: "UPS is running on battery"
-                      description: "The UPS has been on battery for at least a minute. NUT shuts the hosts down if the battery runs low."
+                      description: "The UPS has been on battery for at least a minute. NUT shuts pve2 and pve3 down if the battery runs low. pve1 is not on battery."
                   - alert: UPSLowBattery
                     expr: network_ups_tools_ups_status{flag="LB"} == 1
                     labels:
                       severity: critical
                     annotations:
                       summary: "UPS battery is low"
-                      description: "The UPS reports a low battery. If mains power is out, the hosts are about to shut down."
+                      description: "The UPS reports a low battery. If mains power is out, pve2 and pve3 are about to shut down."
                   - alert: UPSReplaceBattery
                     expr: network_ups_tools_ups_status{flag="RB"} == 1
                     for: 1h

@@ -23,24 +23,15 @@ spec:
           # Was 2 while the `longhorn` StorageClass asked for 3. The StorageClass
           # wins for every PVC that names it, so nothing actually ran at 2 — the
           # mismatch only misled anyone reading the values. 3 is also the correct
-          # number here: with replicaZoneSoftAntiAffinity false, 3 replicas put one
-          # copy in each of the zones pve1/pve2/pve3. Since pve1 was sold (2026-11)
-          # only pve2 and pve3 exist, but cp-01 (on pve2) and worker-01 (on pve3)
-          # keep zone=pve1 so a lost replica can still rebuild; each physical host
-          # still always holds a copy. Relabel when the AM5 node joins — see
-          # docs/runbooks/pve1-decommission.md, "Longhorn zones".
+          # number here: strict zone anti-affinity puts one copy in each of the zones
+          # pve1/pve2/pve3. All six VMs run on pve2 and pve3, so cp-01 (pve2) and
+          # worker-01 (pve3) keep zone=pve1. Relabelling them would leave two zones
+          # for three replicas. See docs/runbooks/pve1-decommission.md, "Longhorn zones".
           defaultReplicaCount: 3
           taintToleration: "node-role.kubernetes.io/control-plane:NoSchedule"
-          # The six k3s VMs sit three per Proxmox host. Without this, Longhorn only
-          # knows they are distinct *nodes* and will happily put every replica of a
-          # volume on cp-01 + worker-01 — then both VMs on pve1. That happened: on
-          # 2026-08-18 all persistent data (Vaultwarden, Ghost, both Postgres,
-          # Loki, Vikunja) had every replica on a single physical machine.
-          #
-          # topology.kubernetes.io/zone is set to the Proxmox host name by the
-          # k3s_node role (ansible/inventory/hosts.yaml -> k3s_node_labels), so
-          # requiring distinct zones means one replica per physical host (apart
-          # from the pve1 placeholder zone described above).
+          # Without this, Longhorn only knows the VMs are distinct *nodes* and may put
+          # every replica of a volume on one Proxmox host. That happened: on 2026-08-18
+          # all persistent data had every replica on a single physical machine.
           replicaZoneSoftAntiAffinity: false
           # Strict zone anti-affinity only governs NEW placements; existing
           # badly-placed replicas stay put without this. best-effort moves them
