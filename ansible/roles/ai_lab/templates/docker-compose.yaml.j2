@@ -83,6 +83,8 @@ services:
       # mask, so it sees the host's 14 CPUs while the cgroup allows only 0-5 —
       # measured here as `n_threads = 14 ... / 14` in the runner log.
       #
+      # (Measured on ai-lab, pve2, in 2026. pve1 has 32 CPUs and uses 0-15.)
+      #
       # ggml's thread barrier busy-polls, so 14 threads on 6 CPUs is not "a bit
       # slower", it collapses:
       #
@@ -144,8 +146,8 @@ services:
   # immediately after the first start. Bound to the LAN address only, never published
   # through cloudflared; reach it from outside over Tailscale.
   open-webui:
-    # The main build that was running on 2026-12-23, newer than v0.11.0.
-    image: ghcr.io/open-webui/open-webui:git-01f4282
+    # Updates can migrate the database one way: copy /opt/ai-lab/openwebui first.
+    image: ghcr.io/open-webui/open-webui:v0.14.3
     container_name: open-webui
     restart: unless-stopped
     environment:

@@ -133,7 +133,8 @@ cleanup() {
   # Killing the subshell is not enough: the work is three levels below it
   # (lxc-attach -> sh -> curl) and those are not in its job. Measured 2026-09-07 —
   # the shell died on TERM and five processes carried on benchmarking. The request
-  # file name is unique to this script, so it is a safe thing to match on.
+  # file name is unique to this script, so it is a safe thing to match on. The curls read
+  # stdin and carry it as their user agent.
   if [ -n "${bench_pid:-}" ] && kill -0 "$bench_pid" 2>/dev/null; then
     kill "$bench_pid" 2>/dev/null || true
     wait "$bench_pid" 2>/dev/null || true
@@ -200,8 +201,10 @@ fi
 
 if [ "$BACKEND" = "llamacpp" ]; then
   pct exec "${VMID}" -- docker rm -f bench >/dev/null 2>&1 || true
-  pct exec "${VMID}" -- docker run -d --name bench \
-    --device /dev/dri:/dev/dri --group-add 44 --group-add 993 \
+  # Only ai-lab (201) has a GPU passed through.
+  GPU=()
+  [ "$NGL" -eq 0 ] || GPU=(--device /dev/dri:/dev/dri --group-add 44 --group-add 993)
+  pct exec "${VMID}" -- docker run -d --name bench "${GPU[@]}" \
     -v /opt/ai-lab/ollama/models/blobs:/models:ro \
     -p 127.0.0.1:8099:8080 \
     ghcr.io/ggml-org/llama.cpp:server-vulkan \
@@ -230,12 +233,12 @@ t0=$(throttle); tmax=0
 # each prompt, or the server reuses the previous rep's work and prefill looks too fast.
 one_rep() {
   if [ "$BACKEND" = "ollama" ]; then
-    pct exec "${VMID}" -- sh -c "jq --arg r ${RANDOM} '.prompt = \$r + \" \" + .prompt' /tmp/bench-req.json | curl -fsS --max-time 7200 localhost:11434/api/generate -d @- \
+    pct exec "${VMID}" -- sh -c "jq --arg r ${rep}-${RANDOM} '.prompt = \$r + \" \" + .prompt' /tmp/bench-req.json | curl -fsS -A bench-req.json --max-time 7200 localhost:11434/api/generate -d @- \
       | jq -r '(.prompt_eval_count - (.prompt_eval_cached_count // 0)) as \$n | [\$n,
                 (\$n / (.prompt_eval_duration / 1000000000)),
                 (.eval_count / (.eval_duration / 1000000000))] | @tsv'"
   else
-    pct exec "${VMID}" -- sh -c "jq --arg r ${RANDOM} '.prompt = \$r + \" \" + .prompt' /tmp/bench-req.json | curl -fsS --max-time 7200 localhost:8099/completion -d @- \
+    pct exec "${VMID}" -- sh -c "jq --arg r ${rep}-${RANDOM} '.prompt = \$r + \" \" + .prompt' /tmp/bench-req.json | curl -fsS -A bench-req.json --max-time 7200 localhost:8099/completion -d @- \
       | jq -r '[.timings.prompt_n, .timings.prompt_per_second, .timings.predicted_per_second] | @tsv'"
   fi
 }
