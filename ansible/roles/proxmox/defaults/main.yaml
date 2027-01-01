@@ -48,7 +48,7 @@ proxmox_front_fan_enabled: false
 # into a disk seek that the guest cannot see or account for; it shows up inside the
 # guest as unexplained latency. 10 keeps swap as an emergency reserve rather than a
 # routine tier. It is not 0: that would leave no headroom before the OOM killer, and
-# pve2's ai-lab LXC has a 52 GB cap on a 62 GB host.
+# pve1's ollama LXC has an 88 GB cap on a 123 GB host.
 proxmox_sysctl_settings: {}
 
 proxmox_power_limit_sysfs: /sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw

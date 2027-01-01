@@ -22,7 +22,7 @@ workers = {
 }
 
 worker_cores  = 2
-worker_memory = 6144
+worker_memory = 12288
 worker_disk   = 50
 
 # Permanent service VMs (arr-stack and the other services are LXCs, see lxc.tf)

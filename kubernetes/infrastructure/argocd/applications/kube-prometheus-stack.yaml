@@ -27,7 +27,7 @@ spec:
             # Pinned to worker-02 because it is the only node with real headroom
             # (36.9Gi free vs 11-20Gi elsewhere). Its PreferNoSchedule taint is a
             # soft RAM guard for pve2 and does not block an explicit nodeSelector;
-            # Prometheus needs ~1.5Gi of its 6Gi. Revisit once vda is mounted.
+            # Prometheus needs ~1.5Gi of its 12Gi. Revisit once vda is mounted.
             retention: 15d
             retentionSize: 12GB  # hard cap — retention alone has no size brake
             storageSpec:

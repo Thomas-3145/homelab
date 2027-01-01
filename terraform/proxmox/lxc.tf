@@ -118,17 +118,12 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
     cores = 6
   }
 
-  # Still sized for Ollama, which has moved. Whisper alone needs far less, so lower this before
-  # the k3s workers get more memory. It's a cap, not a reservation.
+  # A cap, not a reservation. Whisper uses 0.3 GB idle and large-v3 a few GB while it works.
   #
-  # pve2 RAM budget (62 GB usable): cp-02 6 + worker-02 6 + arr-stack 6
-  # + ai-lab 52 = 70 GB of caps. That is deliberate overcommit, valid only because arr-stack
-  # rarely reaches its cap and ai-lab now runs only Whisper.
-  # The LIA VM central-01 (105, 6 GB) was destroyed 2026-12-07, which is
-  # what makes the remaining overcommit survivable. If a run ever OOMs the host,
-  # shrink this cap first — cp-02 runs etcd.
+  # pve2 (62 GB usable): cp-02 6 + worker-02 12 + arr-stack 6 + ai-lab 12 = 36 GB, so the host
+  # is no longer overcommitted.
   memory {
-    dedicated = 53248
+    dedicated = 12288
   }
 
   lifecycle {
