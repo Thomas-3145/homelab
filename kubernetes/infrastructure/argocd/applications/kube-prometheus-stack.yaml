@@ -82,7 +82,12 @@ spec:
                 - receiver: ntfy
                   matchers:
                     - severity =~ "critical|warning"
+                # Always firing by design, so it would be a push every 4 hours.
+                - receiver: "null"
+                  matchers:
+                    - alertname = "Watchdog"
             receivers:
+              - name: "null"
               - name: ntfy
                 webhook_configs:
                   # ?template=alertmanager makes ntfy render the webhook payload
@@ -296,8 +301,8 @@ spec:
                     annotations:
                       summary: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is over 85% full"
                       description: "Less than 15% free. Expand the volume or check that retention is actually deleting data."
-                  # Deliberately fires at 30%, above Longhorn's 25% cutoff — the
-                  # alert has to arrive before the node drops out, not after.
+                  # On k3s nodes the kubelet removes unused images at 65% used (k3s_node
+                  # role), so below 30% free something else is growing.
                   - alert: NodeDiskSpaceLow
                     expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.30
                     for: 30m
@@ -305,7 +310,7 @@ spec:
                       severity: warning
                     annotations:
                       summary: "Root disk on {{ $labels.instance }} is below 30% free"
-                      description: "Longhorn marks a node unschedulable below 25%. Check containerd images: `k3s crictl rmi --prune`."
+                      description: "Unused container images are already cleaned up on k3s nodes, so look for something else that grows, such as /var/log."
         grafana:
           admin:
             existingSecret: grafana-admin-secret
