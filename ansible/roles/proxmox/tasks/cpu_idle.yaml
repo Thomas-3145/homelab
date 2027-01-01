@@ -1,0 +1,14 @@
+---
+# Keep the CPU out of one deep idle state. See defaults/main.yaml for why.
+# systemd-tmpfiles writes the value at every boot.
+
+- name: Disable the CPU idle state at boot
+  ansible.builtin.copy:
+    dest: /etc/tmpfiles.d/cpu-idle.conf
+    content: |
+      # Managed by Ansible (roles/proxmox)
+      w /sys/devices/system/cpu/cpu*/cpuidle/state{{ proxmox_cpu_idle_disable_state }}/disable - - - - 1
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply CPU idle setting

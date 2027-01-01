@@ -26,6 +26,12 @@ proxmox_power_limit_watts: ""
 # own cpuunits only ranks it against other LXCs, so this is what puts VMs ahead.
 proxmox_qemu_cpu_weight: ""
 
+# Number of a CPU idle state to disable (stateN in /sys/devices/system/cpu/cpu0/cpuidle).
+# Empty = leave all on. On pve1 state 3 (C3, 350 us wake-up) made the 2.5G NIC drop packets
+# (rx_missed_errors) during large copies: 75-82 per 15 million with it, 0 without. A larger
+# receive ring did not help, and idle power was the same (26 W).
+proxmox_cpu_idle_disable_state: ""
+
 # Kernel tunables, written as one drop-in in /etc/sysctl.d. Empty = change nothing.
 #
 # vm.swappiness — Debian ships 60, which is tuned for a desktop where swapping an idle

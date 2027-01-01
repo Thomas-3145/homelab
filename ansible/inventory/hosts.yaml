@@ -113,6 +113,7 @@ all:
           ansible_port: 22
           # nic0 is the active uplink here and an I226-V (igc), not e1000e.
           proxmox_e1000e_workaround_enabled: false
+          proxmox_cpu_idle_disable_state: 3
           # On a surge-only UPS outlet, so it dies with the mains: no use for a shutdown signal.
           # If it moves to a battery outlet: remove this line, then run proxmox-hosts.yaml
           # with --limit pve1 --tags nut -e proxmox_nut_enabled=true.
