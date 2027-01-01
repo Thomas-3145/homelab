@@ -376,7 +376,7 @@ data:
                     url: http://192.168.8.1:3000/
                     icon: di:adguard-home
                   - title: MikroTik
-                    url: http://192.168.10.2
+                    url: https://192.168.10.2
                     icon: di:mikrotik
 
           - size: small

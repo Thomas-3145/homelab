@@ -490,7 +490,7 @@ data:
             siteMonitor: http://192.168.8.1:3000/
         - Switch:
             icon: mikrotik.svg
-            href: http://192.168.10.2
+            href: https://192.168.10.2
             description: MikroTik CRS310
             ping: 192.168.10.2
     - Kalender:
