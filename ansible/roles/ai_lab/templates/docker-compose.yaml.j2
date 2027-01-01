@@ -69,7 +69,7 @@ services:
 {% if ai_lab_llm_enabled %}
   # Local LLM on the CPU.
   ollama:
-    image: ollama/ollama:0.31.1
+    image: ollama/ollama:0.40.26
     container_name: ollama
     restart: unless-stopped
     environment:
