@@ -110,12 +110,6 @@ all:
               ansible_host: 192.168.10.53
               k3s_node_labels:
                 - "topology.kubernetes.io/zone=pve2"
-              # pve2 also hosts the RAM-heavy media (LXC 200) + ai-lab (LXC 201)
-              # guests, so keep the k3s footprint here minimal. This soft taint
-              # makes the scheduler prefer worker-01 + worker-03 (pve1 and pve3) and
-              # only spill onto worker-02 when the others are full.
-              k3s_node_taints:
-                - "workload=offload:PreferNoSchedule"
             k3s-worker-03:
               ansible_host: 192.168.10.54
               k3s_node_labels:
