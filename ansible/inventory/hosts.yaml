@@ -35,6 +35,11 @@ all:
             k3s_node_disable:
               - traefik
               - servicelb
+            # Ordinary pods prefer the workers, but may still run on control plane nodes.
+            # k3s applies this at registration only. On a node already in the cluster:
+            #   kubectl taint node <node> node-role.kubernetes.io/control-plane:PreferNoSchedule
+            k3s_node_taints:
+              - "node-role.kubernetes.io/control-plane:PreferNoSchedule"
           children:
             k3s_init:
               hosts:
