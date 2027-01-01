@@ -52,7 +52,7 @@
 # -- QEMU guest agent (VMs only) --
 # Without it Proxmox cannot freeze the filesystem before a vzdump snapshot, so
 # backups are crash-consistent rather than filesystem-consistent. Skipped on the
-# LXC guests (arr-stack, ai-lab, gitlab-runner), where a QEMU agent has no meaning.
+# LXC guests (arr-stack, ai-lab), where a QEMU agent has no meaning.
 # NOTE: the agent only becomes usable once the VM also has `agent: enabled=1` in
 # its Proxmox config AND has been power-cycled — the virtio-serial port is added
 # at machine start, so a reboot from inside the guest is not enough.

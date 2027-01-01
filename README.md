@@ -93,20 +93,28 @@ and it's the work I want to do.
                           │  VLAN 10 (192.168.10.0/24)
                   ┌───────┴────────┐
                   │ MikroTik CRS310 │  (2.5G switch)
-                  └───┬────────┬────┘
-                      │        │
-        ┌─────────────┴──┐ ┌───┴────────────┐
-        │   pve2         │ │   pve3         │   2× HP EliteDesk
-        │   Ultra5       │ │   i5-11500T    │   Proxmox VE 9.3
-        │   64GB · UPS   │ │   64GB · UPS   │   + pve1, Ryzen 9950X, 128GB (no guests yet)
-        ├────────────────┤ ├────────────────┤
-        │ cp-01      .21 │ │ cp-03      .23 │   k3s HA control plane
-        │ cp-02      .22 │ │ worker-01  .52 │   embedded etcd
-        │ worker-02  .53 │ │ worker-03  .54 │   (2 etcd on pve2 = UPS)
-        │                │ │ PBS (VM)   .30 │
-        │ arr-stack  .40 │ │ gitlab-run .43 │   LXCs
-        │ ai-lab     .41 │ │                │
-        └────────────────┘ └────────────────┘
+                  └─┬──────┬──────┬─┘
+                    │      │      │
+        ┌───────────┴────┐ │ ┌────┴───────────┐
+        │   pve1         │ │ │   pve3         │   Proxmox VE 9.3
+        │   Ryzen 9950X  │ │ │   i5-11500T    │
+        │   128GB        │ │ │   64GB · UPS   │
+        ├────────────────┤ │ ├────────────────┤
+        │ worker-01  .52 │ │ │ cp-03      .23 │   k3s HA control plane
+        │                │ │ │ worker-03  .54 │   embedded etcd
+        │                │ │ │ PBS (VM)   .30 │
+        └────────────────┘ │ └────────────────┘
+                   ┌───────┴────────┐
+                   │   pve2         │
+                   │   Ultra5       │
+                   │   64GB · UPS   │
+                   ├────────────────┤
+                   │ cp-01      .21 │   (2 etcd on pve2 until cp-01 moves to pve1)
+                   │ cp-02      .22 │
+                   │ worker-02  .53 │
+                   │ arr-stack  .40 │   LXCs
+                   │ ai-lab     .41 │
+                   └────────────────┘
 ```
 
 ---

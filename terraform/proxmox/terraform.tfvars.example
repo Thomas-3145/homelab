@@ -16,7 +16,7 @@ cp_memory = 6144
 cp_disk   = 50
 
 workers = {
-  "k3s-worker-01" = { ip = "192.168.10.52", node_name = "pve3", template_id = 9000 }
+  "k3s-worker-01" = { ip = "192.168.10.52", node_name = "pve1", template_id = 9000 }
   "k3s-worker-02" = { ip = "192.168.10.53", node_name = "pve2", template_id = 9000 }
   "k3s-worker-03" = { ip = "192.168.10.54", node_name = "pve3", template_id = 9000 }
 }

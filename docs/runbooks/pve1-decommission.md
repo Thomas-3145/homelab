@@ -122,7 +122,18 @@ for three replicas and no volume could rebuild a lost replica. With the old labe
 each volume still has one replica in zone pve2 (on pve2) and one in zone pve3 (on
 pve3), so both pve2 and pve3 hold a copy.
 
-The AM5 node joined as `pve1` 2027-01-01 without guests. **Still do not relabel**: that
-would leave two zones for three replicas. The label becomes true for a VM when that VM
-moves to pve1. pve1 is not on the UPS battery and by current decision carries no etcd, so cp-01 stays
-on pve2. Any move there must be offline, as for cp-01 above (Intel → AMD with `cpu: host`).
+The AM5 node joined as `pve1` 2027-01-01. **Still do not relabel**: the label becomes true for
+a VM when that VM moves to pve1. worker-01 moved 2027-01-01. cp-01 follows after 2–3 days
+without problems, although pve1 is not on the UPS battery (decided 2027-01-01): it ends the
+situation where losing pve2 takes etcd down.
+
+Moves to pve1 must be offline (Intel → AMD with `cpu: host`). As done for worker-01, 6 min for
+100 GB over 2.5G:
+
+1. `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data`, then wait until all pods
+   are ready. authentik restarts when its database moves.
+2. `qm shutdown <id>` and wait for `stopped`. It can take over 50 s.
+3. `qm migrate <id> pve1 --with-local-disks 1` on the source host.
+4. Check that both disks exist on pve1, `qm start <id>`, check that `/var/lib/longhorn-vda` is
+   mounted, then `kubectl uncordon <node>`. Wait for all volumes to be healthy.
+5. Change `node_name` in `terraform.tfvars`. `terraform plan` must show no changes.

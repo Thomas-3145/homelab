@@ -40,11 +40,10 @@ all:
               hosts:
                 k3s-cp-01:
                   ansible_host: 192.168.10.21
-                  # Runs on pve2 since pve1 was sold (2026-11), worker-01 on pve3.
+                  # Still on pve2, moves to the new pve1 after worker-01 (moved 2027-01-01).
                   # The zone stays "pve1" on purpose: Longhorn requires one replica
                   # per zone (replicaZoneSoftAntiAffinity: false) with 3 replicas, so
-                  # two real zones would leave every volume unable to rebuild. With
-                  # three logical zones both pve2 and pve3 still hold a copy.
+                  # fewer than three zones would leave every volume unable to rebuild.
                   k3s_node_labels:
                     - "topology.kubernetes.io/zone=pve1"
             k3s_servers:
@@ -71,12 +70,6 @@ all:
               # Hardened to 22456 by the common role. The ai-lab playbook
               # auto-detects port 22 on a freshly provisioned LXC during bootstrap.
               ansible_port: 22456
-            gitlab-runner:
-              ansible_host: 192.168.10.43
-              ansible_user: root
-              # LXC 203 on pve3 — CI executor for the school project's GitLab.
-              # Same SSH port handling as ai-lab.
-              ansible_port: 22456
             pbs:
               ansible_host: 192.168.10.30
               # Debian 13 VM (cloud-init user "ubuntu", inherited from proxmox_vms).
@@ -96,7 +89,7 @@ all:
                 - "topology.kubernetes.io/zone=pve2"
               # pve2 also hosts the RAM-heavy media (LXC 200) + ai-lab (LXC 201)
               # guests, so keep the k3s footprint here minimal. This soft taint
-              # makes the scheduler prefer worker-01 + worker-03 (both on pve3) and
+              # makes the scheduler prefer worker-01 + worker-03 (pve1 and pve3) and
               # only spill onto worker-02 when the others are full.
               k3s_node_taints:
                 - "workload=offload:PreferNoSchedule"
@@ -114,8 +107,8 @@ all:
           vm.swappiness: 10
       hosts:
         pve1:
-          # Ryzen 9 9950X node, joined 2027-01-01. No Tailscale yet, so the LAN address.
-          ansible_host: 192.168.10.11
+          # Ryzen 9 9950X node, joined 2027-01-01.
+          ansible_host: pve1.taild78f1d.ts.net
           ansible_user: root
           ansible_port: 22
           # nic0 is the active uplink here and an I226-V (igc), not e1000e.
@@ -124,6 +117,8 @@ all:
           # If it moves to a battery outlet: remove this line, then run proxmox-hosts.yaml
           # with --limit pve1 --tags nut -e proxmox_nut_enabled=true.
           proxmox_nut_role: none
+          # Keeps the k3s VMs (etcd on cp-01) ahead of the LXCs on this host.
+          proxmox_qemu_cpu_weight: 1000
         pve2:
           ansible_host: pve2.taild78f1d.ts.net
           ansible_user: root
@@ -136,5 +131,5 @@ all:
           ansible_host: pve3.taild78f1d.ts.net
           ansible_user: root
           ansible_port: 22
-          # Keeps cp-03's etcd ahead of CI builds in the gitlab-runner LXC.
+          # Keeps cp-03's etcd ahead of the LXCs on this host.
           proxmox_qemu_cpu_weight: 1000

@@ -671,9 +671,8 @@ Alerts configured:
 
 ## Fase 7: CI/CD Pipeline (gitlab.com + Self-Hosted Runner in k3s)
 
-> **Changed:** a GitLab Runner runs since 2026 as LXC 203 on pve3 with the Docker executor, for
-> the school project. It is deliberately not in k3s; the reasons are in `terraform/proxmox/lxc.tf`.
-> The rest of this phase, as planned below, has not been built.
+> **Changed:** a GitLab Runner LXC (203) served the school project in 2026. The project ended and
+> the LXC was deleted 2027-01-01. This phase, as planned below, has not been built.
 
 **Goal**: Complete CI/CD pipeline demonstrating the full delivery chain: code → build → test → push image → GitOps deploy
 
