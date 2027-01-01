@@ -53,13 +53,13 @@
       when: lxc_config.changed
       changed_when: true
 
-- name: Give the ollama LXC on pve1 a TUN device for Tailscale
+- name: Configure the ollama LXC on pve1
   hosts: pve1
   become: true
   vars:
     ollama_vmid: 204
   tasks:
-    - name: Add TUN passthrough to the LXC config
+    - name: Add TUN passthrough and CPU pinning to the LXC config
       ansible.builtin.lineinfile:
         path: "/etc/pve/lxc/{{ ollama_vmid }}.conf"
         line: "{{ item }}"
@@ -68,6 +68,10 @@
       loop:
         - "lxc.cgroup2.devices.allow: c 10:200 rwm"
         - "lxc.mount.entry: /dev/net/tun dev/net/tun none bind,create=file 0 0"
+        # All 16 physical cores, without their SMT siblings (16-31). Unpinned, Proxmox moves
+        # the container between cores by itself. 2027-01-01 that left 6 cores for 8 threads,
+        # and generation fell from 24 to 0.28 tok/s.
+        - "lxc.cgroup2.cpuset.cpus: 0-15"
 
     # Tested on its own, so a run that stopped before the reboot is repaired by the next.
     - name: Check for the TUN device in the LXC
@@ -77,7 +81,7 @@
       failed_when: false
       check_mode: false
 
-    - name: Restart LXC to apply the TUN device
+    - name: Restart LXC to apply the config
       ansible.builtin.command: pct reboot {{ ollama_vmid }}
       when: ollama_lxc_config.changed or ollama_tun.rc != 0
       changed_when: true

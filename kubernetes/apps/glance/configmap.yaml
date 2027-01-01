@@ -235,7 +235,7 @@ data:
                     check-url: http://stirling-pdf.stirling-pdf.svc.cluster.local/api/v1/info/status
                     icon: di:stirling-pdf
                   - title: Ollama
-                    url: http://192.168.10.41:11434
+                    url: http://192.168.10.42:11434
                     icon: di:ollama
 
               - type: monitor

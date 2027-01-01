@@ -67,15 +67,14 @@ services:
 
 {% endif %}
 {% if ai_lab_llm_enabled %}
-  # Local LLM on the CPU. KEEP_ALIVE=0 unloads the model after each request so it doesn't
-  # hold 23 GB of RAM idle.
+  # Local LLM on the CPU.
   ollama:
     image: ollama/ollama:0.31.1
     container_name: ollama
     restart: unless-stopped
     environment:
-      - OLLAMA_KEEP_ALIVE=0
-      - OLLAMA_MAX_LOADED_MODELS=1
+      - OLLAMA_KEEP_ALIVE={{ ai_lab_keep_alive }}
+      - OLLAMA_MAX_LOADED_MODELS={{ ai_lab_max_loaded_models }}
       # Thread count for EVERY caller, not just the ones that send num_thread.
       # Ollama has no OLLAMA_NUM_THREAD env var, and when a request omits
       # num_thread it passes no -t at all and lets the embedded llama-server

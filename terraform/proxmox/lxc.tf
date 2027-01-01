@@ -194,8 +194,8 @@ resource "proxmox_virtual_environment_container" "ollama" {
     size   = "200G"
   }
 
-  # More cores than Ollama's threads, so the scheduler can give each thread its own
-  # physical core. The k3s VMs go first through the weight on qemu.slice.
+  # Twice Ollama's threads. ansible/playbooks/ai-lab.yaml pins them to the physical cores.
+  # The k3s VMs go first through the weight on qemu.slice.
   cpu {
     cores = 16
   }

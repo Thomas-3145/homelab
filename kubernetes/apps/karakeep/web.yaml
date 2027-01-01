@@ -58,15 +58,14 @@ spec:
             - name: DISABLE_SIGNUPS
               value: "true"
 
-            # --- Local inference via Ollama on ai-lab (LXC 201, .41) ---
-            # Verified reachable from this network on 2026-08-21.
+            # --- Local inference via Ollama on pve1 (LXC 204, .42) ---
             # Ollama's OpenAI-compatible API, not OLLAMA_BASE_URL. The native client
             # sets num_ctx to exactly INFERENCE_CONTEXT_LENGTH, and Karakeep counts
             # tokens with another tokenizer. A long text then overshoots, and Ollama
             # drops the START of the prompt: the tag list and rules. A book got 32
             # invented tags that way (2026-12-22).
             - name: OPENAI_BASE_URL
-              value: http://192.168.10.41:11434/v1
+              value: http://192.168.10.42:11434/v1
             # Placeholder, not a secret: must be non-empty, Ollama ignores it.
             - name: OPENAI_API_KEY
               value: ollama
@@ -84,13 +83,13 @@ spec:
               value: none
             - name: OPENAI_IMAGE_REASONING_EFFORT
               value: none
-            # Must stay well below Ollama's own window on ai-lab (4096, its default),
+            # Must stay well below Ollama's own window (4096, its default),
             # see above. Raising both costs time: ~8000 tokens hit the 300 s timeout
             # below with granite4.1:8b.
             - name: INFERENCE_CONTEXT_LENGTH
               value: "3500"
-            # Default is 30s. ai-lab unloads models when idle, so the first
-            # request after a pause pays a cold model load on E-cores.
+            # Default is 30s. Ollama unloads models when idle, so the first
+            # request after a pause pays a cold model load.
             - name: INFERENCE_JOB_TIMEOUT_SEC
               value: "300"
             # Default tag and summary language. The user setting in the UI overrides it.
@@ -98,7 +97,7 @@ spec:
               value: swedish
 
             # --- Semantic search, and tag suggestions from similar bookmarks ---
-            # embeddinggemma, not the nomic-embed-text already on ai-lab: on 7 mixed
+            # embeddinggemma, not the nomic-embed-text that Open WebUI uses: on 7 mixed
             # Swedish/English queries (2026-12-22) nomic ranked 5 right and gemma 6,
             # with clearer margins. Changing model or dimensions means regenerating
             # every embedding from the admin panel.

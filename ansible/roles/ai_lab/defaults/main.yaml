@@ -33,6 +33,11 @@ ai_lab_embedding_model: "nomic-embed-text"
 ai_lab_lan_ip: "{{ ansible_host }}"
 ai_lab_openwebui_port: 3000
 
+# How long a model stays in RAM after a request, and how many at once. The large one holds
+# about 23 GB, so the defaults unload it at once.
+ai_lab_keep_alive: "0"
+ai_lab_max_loaded_models: 1
+
 # Ollama threads. Measured on qwen3.6:35b-a3b over the six P-cores (host CPUs 0-5,
 # which LXC 201 is pinned to):
 #

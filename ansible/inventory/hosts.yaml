@@ -76,9 +76,13 @@ all:
               ansible_user: root
               ansible_port: 22456
               ai_lab_whisper_ov_enabled: false
-              # Not measured yet. Generation is bound by memory bandwidth, so more threads
-              # than this are not expected to help. Benchmark before the cutover.
+              # Measured 2027-01-01, tok/s in and out: 6 threads 310/23.0, 8 372/24.0,
+              # 12 421/23.1, 16 286/11.2. Pinned to cores 0-15: 365/21.9, but cooler.
               ai_lab_num_thread: 8
+              # pve1 has the RAM. Two models, so Karakeep's small embedding model does not
+              # push the large one out.
+              ai_lab_keep_alive: 30m
+              ai_lab_max_loaded_models: 2
             pbs:
               ansible_host: 192.168.10.30
               # Debian 13 VM (cloud-init user "ubuntu", inherited from proxmox_vms).

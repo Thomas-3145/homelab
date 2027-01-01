@@ -414,9 +414,9 @@ data:
             siteMonitor: http://stirling-pdf.stirling-pdf.svc.cluster.local/api/v1/info/status
         - Ollama:
             icon: ollama.svg
-            href: http://192.168.10.41:11434
+            href: http://192.168.10.42:11434
             description: Lokal LLM · taggar Karakeep
-            siteMonitor: http://192.168.10.41:11434
+            siteMonitor: http://192.168.10.42:11434
     - Media:
         - Jellyfin:
             icon: jellyfin.svg
