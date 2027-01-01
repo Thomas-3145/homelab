@@ -22,12 +22,7 @@ spec:
               effect: NoSchedule
         singleBinary:
           replicas: 1
-          # NOTE: the PVC deliberately stays at 10Gi. Expanding it is blocked —
-          # one of the three replicas lives on k3s-cp-02, and Longhorn rejects any
-          # growth that would take a disk under its 25% floor (that node is already
-          # at 23.1%). It is not needed either: Loki was dying of memory, not disk,
-          # and retention below shrinks the volume on its own. Revisit once
-          # Prometheus has moved off cp-02 and vda is mounted.
+          # The PVC stays at 10Gi: the 14-day retention below limits its growth.
           resources:
             requests:
               memory: 192Mi
@@ -37,12 +32,6 @@ spec:
               # 388 OOMKills in 46h. WAL replay is the memory peak, not steady state.
               memory: 1Gi
               cpu: 200m
-          nodeSelector:
-            node-role.kubernetes.io/control-plane: "true"
-          tolerations:
-            - key: node-role.kubernetes.io/control-plane
-              operator: Exists
-              effect: NoSchedule
         loki:
           auth_enabled: false
           commonConfig:
