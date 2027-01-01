@@ -35,6 +35,10 @@ spec:
           # badly-placed replicas stay put without this. best-effort moves them
           # when it can and gives up quietly when it cannot.
           replicaAutoBalance: best-effort
+          # The default (do-nothing) leaves pods on a dead node Terminating, still holding
+          # their volume, which blocks the replacement. Risk: this cannot stop a node that is
+          # only cut off, so its old pod may keep running and writing next to the new one.
+          nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
         longhornAdmissionWebhook:
           failurePolicy: Ignore
         preUpgradeChecker:
