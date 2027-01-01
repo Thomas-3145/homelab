@@ -98,7 +98,7 @@ and it's the work I want to do.
         ┌─────────────┴──┐ ┌───┴────────────┐
         │   pve2         │ │   pve3         │   2× HP EliteDesk
         │   Ultra5       │ │   i5-11500T    │   Proxmox VE 9.3
-        │   64GB · UPS   │ │   64GB         │   (pve1 sold 2026-11)
+        │   64GB · UPS   │ │   64GB · UPS   │   + pve1, Ryzen 9950X, 128GB (no guests yet)
         ├────────────────┤ ├────────────────┤
         │ cp-01      .21 │ │ cp-03      .23 │   k3s HA control plane
         │ cp-02      .22 │ │ worker-01  .52 │   embedded etcd

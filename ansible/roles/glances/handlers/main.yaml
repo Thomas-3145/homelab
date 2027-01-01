@@ -4,3 +4,4 @@
     name: glances
     state: restarted
     daemon_reload: true
+  when: not ansible_check_mode # the unit does not exist yet on a fresh host

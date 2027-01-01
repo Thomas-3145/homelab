@@ -1,14 +1,11 @@
 ---
 # Proxmox host hardening (idempotent base layer + opt-in extras).
-# Targets pve2, pve3 directly (pve1 sold 2026-11) — the `physical_hosts` group historically
-# also included 3145 (Raspberry Pi 5, decommissioned), so we list hosts
-# explicitly rather than using the group.
 #
 # Run with:
-#   ansible-playbook -i inventory/hosts.yaml playbooks/proxmox-hosts.yaml
+#   ansible-playbook -i inventory/hosts.yaml playbooks/proxmox-hosts.yaml --limit pve1
 #
-# Recommended: --check --diff first, then apply one node at a time. Only two
-# nodes are left, so never take both down together. Use --limit pve3 to stage it.
+# Recommended: --check --diff first, then apply one node at a time with
+# --limit. --check skips `command` tasks, so changes made by those do not show.
 #
 # SSH hardening is ON here: adds the root key, disables password auth, installs
 # fail2ban + unattended-upgrades. It deliberately does NOT change the sshd port
@@ -20,11 +17,12 @@
 # Opt-in extras (toggle below or via --extra-vars):
 #   - Tailscale: installs and connects via the proxmox_vms group vault
 #     (community.sops required, age key present).
-#   - NUT: pve2 = netserver (USB UPS), pve3 = netclient over the LAN.
+#   - NUT: pve2 = netserver (USB UPS), pve3 = netclient over the LAN,
+#     pve1 = none (not on the UPS battery).
 #     Reads vault_nut_password from the proxmox_vms group vault.
 
-- name: Configure Proxmox hosts (apt repos, kernel pin, EEE workaround, SSH hardening)
-  hosts: pve2,pve3
+- name: Configure Proxmox hosts (apt repos, EEE workaround, SSH hardening)
+  hosts: physical_hosts
   become: true
   gather_facts: true
   roles:

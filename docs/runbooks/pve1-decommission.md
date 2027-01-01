@@ -7,7 +7,7 @@ identities and no data is re-replicated.
 
 | Guest | From | To | How |
 |---|---|---|---|
-| 107 k3s-cp-01 | pve1 | pve2 | Terraform `node_name` change → live migration |
+| 107 k3s-cp-01 | pve1 | pve2 | Terraform `node_name` change → offline migration |
 | 106 k3s-worker-01 | pve1 | pve3 | Terraform `node_name` change → live migration |
 | 110 pbs | pve1 | pve3 | Terraform `node_name` change (300 GB datastore crosses the wire) |
 | 9000 ubuntu template | pve1 | pve3 | `qm migrate` (templates are not in Terraform) |
@@ -96,6 +96,9 @@ Done 2026-11-30 differently: both disks were zero-filled instead of Secure Erase
 
 ## Running on two nodes
 
+Proxmox has had three votes since the new pve1 joined 2027-01-01, so one host can be down
+without this. The etcd limit at the end still applies.
+
 Votequorum needs 2 of 2 votes. When one host is down (crash, reboot, maintenance)
 the survivor keeps running its guests but `/etc/pve` turns read-only: no VM start,
 no config changes. On the surviving node:
@@ -117,4 +120,9 @@ even though they now run on pve2/pve3. Longhorn is configured with strict zone
 anti-affinity and 3 replicas; relabelling to the real host would leave two zones
 for three replicas and no volume could rebuild a lost replica. With the old labels
 each volume still has one replica in zone pve2 (on pve2) and one in zone pve3 (on
-pve3), so both physical hosts always hold a copy. Relabel when the AM5 node joins.
+pve3), so both pve2 and pve3 hold a copy.
+
+The AM5 node joined as `pve1` 2027-01-01 without guests. **Still do not relabel**: that
+would leave two zones for three replicas. The label becomes true for a VM when that VM
+moves to pve1. pve1 is not on the UPS battery and by current decision carries no etcd, so cp-01 stays
+on pve2. Any move there must be offline, as for cp-01 above (Intel → AMD with `cpu: host`).

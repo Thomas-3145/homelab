@@ -22,6 +22,7 @@
     user: root
     key: "{{ lookup('file', proxmox_ssh_authorized_key_file) }}"
     state: present
+    follow: true # a symlink to /etc/pve/priv/authorized_keys, shared by the whole cluster
 
 - name: Disable SSH password authentication
   ansible.builtin.lineinfile:
@@ -46,6 +47,7 @@
       - fail2ban
       - unattended-upgrades
     state: present
+    cache_valid_time: 3600
 
 - name: Enable and start fail2ban
   ansible.builtin.systemd:

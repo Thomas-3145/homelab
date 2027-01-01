@@ -4,7 +4,9 @@ resource "proxmox_virtual_environment_vm" "k3s_control_plane" {
   name      = each.key
   node_name = each.value.node_name
 
-  # Changing node_name live-migrates the VM instead of destroying it. Disks are
+  # Changing node_name migrates the VM instead of destroying it, live if it is
+  # running. Shut it down first when the hosts' CPUs differ (type = "host"): a live
+  # move can crash the guest, and Intel <-> AMD (pve1) always needs it. Disks are
   # local, so they cross the network: 100–320 GB over 1G needs more than the
   # 1800 s default.
   migrate         = true
@@ -90,7 +92,9 @@ resource "proxmox_virtual_environment_vm" "k3s_workers" {
   name      = each.key
   node_name = each.value.node_name
 
-  # Changing node_name live-migrates the VM instead of destroying it. Disks are
+  # Changing node_name migrates the VM instead of destroying it, live if it is
+  # running. Shut it down first when the hosts' CPUs differ (type = "host"): a live
+  # move can crash the guest, and Intel <-> AMD (pve1) always needs it. Disks are
   # local, so they cross the network: 100–320 GB over 1G needs more than the
   # 1800 s default.
   migrate         = true
@@ -174,7 +178,9 @@ resource "proxmox_virtual_environment_vm" "services" {
   name      = each.key
   node_name = each.value.node_name
 
-  # Changing node_name live-migrates the VM instead of destroying it. Disks are
+  # Changing node_name migrates the VM instead of destroying it, live if it is
+  # running. Shut it down first when the hosts' CPUs differ (type = "host"): a live
+  # move can crash the guest, and Intel <-> AMD (pve1) always needs it. Disks are
   # local, so they cross the network: 100–320 GB over 1G needs more than the
   # 1800 s default.
   migrate         = true
@@ -236,8 +242,8 @@ resource "proxmox_virtual_environment_vm" "services" {
   }
 
   initialization {
-    # Without this, cloud-init inherits the Proxmox host's resolver. Every node
-    # runs Tailscale, so that resolver is MagicDNS (100.100.100.100) — which a
+    # Without this, cloud-init inherits the Proxmox host's resolver. On pve2
+    # and pve3 that is Tailscale's MagicDNS (100.100.100.100) — which a
     # fresh guest cannot reach until Tailscale is up, and Tailscale is installed
     # by the common role, which needs working DNS to fetch packages. Pin public
     # resolvers so the guest can bootstrap. Same as the LXCs in lxc.tf.

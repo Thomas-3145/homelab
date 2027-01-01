@@ -5,8 +5,7 @@
 # Run with:
 #   ansible-playbook -i inventory/hosts.yaml playbooks/glances.yaml
 #
-# Recommended: --check --diff first, then apply one node at a time starting with
-# pve3 (lowest blast radius): --limit pve3
+# Recommended: --check --diff first, then apply one node at a time with --limit.
 - name: Install Glances on physical hosts
   hosts: physical_hosts
   become: true

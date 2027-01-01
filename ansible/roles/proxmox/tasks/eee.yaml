@@ -12,6 +12,7 @@
   ansible.builtin.apt:
     name: ethtool
     state: present
+    cache_valid_time: 3600
 
 - name: Deploy disable-eee systemd service
   ansible.builtin.template:

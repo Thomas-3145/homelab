@@ -5,8 +5,7 @@
 #   pve2 (netserver)  driver = usbhid-ups, listens on 0.0.0.0:3493
 #   clients           monitor apc@192.168.10.12, shut down on power loss
 #
-# The role-on-host is decided by `proxmox_nut_server_host`. Anything else
-# in the play becomes a netclient. Source for the original setup:
+# The role-on-host is decided by `proxmox_nut_server_host` and `proxmox_nut_role`. Source for the original setup:
 # homelab-hardware/configuration/proxmox/setup-nut-server.sh.
 
 - name: Load NUT secrets

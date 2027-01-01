@@ -2,23 +2,6 @@
 # APT repos — switch from enterprise (paid) to no-subscription
 proxmox_pve_suite: trixie  # Debian 13 / Proxmox VE 9
 
-# Kernel pin. The original reason was an e1000e "Hardware Unit Hang" on the
-# I219-LM in the (since retired) HP EliteDesk G4, which made 6.17.13 unusable and
-# fixed the fleet at 6.17.9-1-pve.
-#
-# Revised 2026-09-01: pve1 and pve3 no longer carry traffic on e1000e at all —
-# both moved to the Flex IO I225-V (igc) cards on 2026-07-01 and their nic0 is
-# down. pve3 had already been running 7.0.14-12-pve without incident. The default
-# therefore moves forward to 7.0.14-12-pve.
-#
-# Revised 2026-12-22: 7.0.14-35-pve. pve3 had been upgraded past the old pin (it
-# ran 7.0.14-30-pve unpinned), so applying the role would have downgraded it.
-#
-# Revised 2026-12-28: 7.0.14-36-pve on both hosts. pve2 moved to a USB-C 2.5G
-# adapter (r8152), so its 6.17.9-1-pve override is gone. e1000e is untested under
-# load on 7.0.14: keep that in mind if pve2 ever falls back to its onboard nic0.
-proxmox_pinned_kernel: 7.0.14-36-pve
-
 # UI — remove the "No valid subscription" popup on every login
 proxmox_disable_subscription_popup: true
 
@@ -27,8 +10,8 @@ proxmox_e1000e_workaround_enabled: true
 proxmox_e1000e_nic_name: nic0
 
 # CPU sustained power limit (RAPL PL1) in watts — opt-in, empty = leave BIOS default.
-# pve2 has a 65 W desktop CPU (Core Ultra 5 235) in the same mini chassis that pve1
-# and pve3 use for 35 W T-processors. Under sustained all-core load it climbs to
+# pve2 has a 65 W desktop CPU (Core Ultra 5 235) in the same mini chassis that
+# pve3 uses for a 35 W T-processor. Under sustained all-core load it climbs to
 # 100 °C without finding a plateau and throttles hundreds of times, which makes every
 # measurement a measurement of the cooler rather than the CPU. Capping PL1 near what
 # the chassis can actually dissipate trades peak turbo for a stable clock — and for
@@ -63,7 +46,7 @@ proxmox_ssh_hardening_enabled: false
 
 # Changing sshd's listening port is a SEPARATE, opt-in step and is UNSAFE on a
 # clustered node: Proxmox connects to peer nodes over SSH on port 22 for
-# migration, `pvecm`, and the cross-node shell. Leave this false on the 2-node
+# migration, `pvecm`, and the cross-node shell. Leave this false on a
 # cluster — the port stays 22 while the rest of the hardening still applies.
 # See tasks/ssh.yaml for the bootstrap procedure if you ever enable it on a
 # standalone host (the inventory port must then be updated to match).
@@ -75,19 +58,16 @@ proxmox_ssh_authorized_key_file: ~/.ssh/id_rsa_4096.pub
 # (same key works for physical hosts).
 proxmox_tailscale_enabled: false
 proxmox_tailscale_vault_file: "{{ inventory_dir }}/group_vars/proxmox_vms/vault.sops.yaml"
-# Subnets this host advertises into the tailnet (see tasks/tailscale-routes.yaml).
-# Empty = leave the host's Tailscale prefs alone.
-proxmox_tailscale_advertise_routes: []
 
 # NUT (Network UPS Tools) — opt-in. The netserver is whichever host holds the
-# USB link to the UPS; every other host in the play becomes a netclient over
-# the LAN. Reads vault_nut_password from the proxmox_vms group vault.
+# USB link to the UPS; the other hosts become netclients over the LAN, except
+# those with proxmox_nut_role: none. Reads vault_nut_password from the proxmox_vms group vault.
 #
 # Moved pve3 → pve2 on 2026-08-31. The 2026-08-31 power cut killed pve3 hard
 # (its journal ends mid-line, no shutdown sequence) while pve1 and pve2 never
 # so much as rebooted — so pve3 was not actually on a battery outlet, and the
 # UPS monitoring lived on the one node guaranteed to die first. pve2 is also
-# the newest hardware (Core Ultra 5 235) and pve1 is being sold.
+# the newer hardware (Core Ultra 5 235).
 #
 # NOTE: moving this variable is not enough on its own — the UPS USB cable has
 # to be physically moved to the new server host as well.
@@ -110,11 +90,6 @@ proxmox_nut_ups_desc: APC BE650G2-GR
 proxmox_nut_battery_runtime_low: 660
 proxmox_nut_battery_charge_low: 10
 # Lazy-evaluated per host: anything matching proxmox_nut_server_host is the
-# server, everything else is a client.
+# server, everything else is a client. Set to 'none' in the inventory for a host
+# that is not on a UPS battery outlet.
 proxmox_nut_role: "{{ 'server' if inventory_hostname == proxmox_nut_server_host else 'client' }}"
-
-# NUT exporter — Prometheus exporter for UPS metrics, runs only on the NUT server host.
-proxmox_nut_exporter_enabled: false
-proxmox_nut_exporter_version: "3.2.5"
-proxmox_nut_exporter_port: 9199
-proxmox_nut_exporter_vars: "battery.charge,battery.runtime,input.voltage,output.voltage,ups.load,ups.status"

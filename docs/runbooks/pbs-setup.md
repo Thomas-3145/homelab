@@ -38,7 +38,7 @@ the off-site copy.** Current version: 4.2.16 (2026-12-22).
 
 ## Prerequisites
 
-- Proxmox cluster quorate (3 nodes then; 2 since 2026-11-29) — ✅
+- Proxmox cluster quorate — ✅
 - R2 credentials ready. Create a separate R2 token for PBS; do not reuse Velero's
   (rotated 2026-12-22): bucket `homelab-backups`,
   region `auto`, endpoint `https://<accountid>.r2.cloudflarestorage.com`.
@@ -81,13 +81,12 @@ Ubuntu, and adjust if needed.
 **Debian gotchas fixed on 2026-08-23** (all now handled in the repo, listed so a
 re-run on another Debian guest makes sense):
 
-1. **Cloud-init inherited the host's Tailscale resolver.** Every pve node's
-   `/etc/resolv.conf` is owned by Tailscale (`100.100.100.100`), and without an
+1. **Cloud-init inherited the host's Tailscale resolver.** The pve host's
+   `/etc/resolv.conf` was owned by Tailscale (`100.100.100.100`), and without an
    explicit `dns` block Proxmox hands that to the guest — which cannot reach it
    until Tailscale is up, but Tailscale is installed by `common`, which needs DNS.
    Fixed by adding `initialization { dns { servers } }` to the `services` resource
-   in `terraform/proxmox/main.tf`. **The k3s VM resources still lack this** — worth
-   adding during the cluster rebuild.
+   in `terraform/proxmox/main.tf`.
 2. **`gnupg` missing.** `apt_repository` shells out to `gpg`; Ubuntu cloud images
    ship it, the Debian genericcloud image does not. Added to the `common` package list.
 3. **The sshd restart handler can be lost.** If the play fails after
@@ -187,7 +186,7 @@ Two traps hit on 2026-08-23:
   Removed.
 
 Storage is cluster-wide, but the *job* runs per node — expect one vzdump task on
-each node (pve2/pve3; pve1 too before it was sold).
+each node that runs a guest in the job.
 
 Scope: **LXC 200 and 201** (arr-stack, ai-lab; whisper 202 was removed 2026-12-28), as ADR-002
 says the k3s VMs can be rebuilt from code. Until 2026-09-01 the job covered the six k3s VMs.

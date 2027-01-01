@@ -30,12 +30,14 @@
     name: tailscale
     update_cache: true
     state: present
+  when: not ansible_check_mode # the repository above is not added under --check
 
 - name: Enable and start tailscaled
   ansible.builtin.systemd:
     name: tailscaled
     enabled: true
     state: started
+  when: not ansible_check_mode
 
 - name: Check if already connected to Tailscale
   ansible.builtin.command: tailscale status

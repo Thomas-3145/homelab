@@ -1,22 +1,10 @@
 ---
 # Proxmox host hardening (idempotent — safe to run repeatedly).
-# Targets the physical Proxmox VE hosts (pve2, pve3).
-#
-# Base layer (always on):
-# - APT repos: switch enterprise -> no-subscription
-# - Kernel: install and pin `proxmox_pinned_kernel` (e1000e workaround)
-# - UI: remove "No valid subscription" popup
-# - e1000e: disable EEE/TSO/GRO via systemd, udev, ifupdown hooks
-#
-# Opt-in layer (false by default — see defaults/main.yaml):
-# - SSH hardening (port, password auth, fail2ban, unattended-upgrades)
-# - Tailscale install + connect
+# Targets the physical Proxmox VE hosts (group physical_hosts).
+# Everything optional is switched in defaults/main.yaml.
 
 - name: Configure APT repositories
   ansible.builtin.import_tasks: repos.yaml
-
-- name: Pin Proxmox kernel
-  ansible.builtin.import_tasks: kernel.yaml
 
 - name: Disable "No valid subscription" popup
   ansible.builtin.import_tasks: ui.yaml
@@ -49,17 +37,7 @@
   when: proxmox_tailscale_enabled | bool
   tags: tailscale
 
-- name: Advertise subnet routes over Tailscale
-  ansible.builtin.import_tasks: tailscale-routes.yaml
-  when: proxmox_tailscale_advertise_routes | length > 0
-  tags: tailscale-routes
-
 - name: Install and configure NUT
   ansible.builtin.import_tasks: nut.yaml
-  when: proxmox_nut_enabled | bool
-  tags: nut
-
-- name: Install NUT exporter
-  ansible.builtin.import_tasks: nut_exporter.yaml
-  when: proxmox_nut_exporter_enabled | bool
+  when: proxmox_nut_enabled | bool and proxmox_nut_role != 'none'
   tags: nut
