@@ -76,13 +76,22 @@ all:
               ansible_user: root
               ansible_port: 22456
               ai_lab_whisper_ov_enabled: false
-              # Measured 2027-01-01, tok/s in and out: 6 threads 310/23.0, 8 372/24.0,
-              # 12 421/23.1, 16 286/11.2. Pinned to cores 0-15: 365/21.9, but cooler.
+              # Measured 2027-01-01 on qwen3.6, tok/s out: 6 threads 23.0, 8 24.0, 12 23.1,
+              # 16 11.2. Exactly 8 CPUs for the 8 threads: 6. It reads about 185 tok/s.
               ai_lab_num_thread: 8
               # pve1 has the RAM. Two models, so Karakeep's small embedding model does not
               # push the large one out.
               ai_lab_keep_alive: 30m
               ai_lab_max_loaded_models: 2
+              ai_lab_context_length: 16384
+              # Best of four in a blind test on Swedish and homelab questions, 2027-01-01:
+              # mistral-5-nano (slow, always thinks first), then gemma4, then qwen3.6.
+              ai_lab_llm_models:
+                - "qwen3.6:35b-a3b" # Karakeep's tagging
+                - "gemma4:26b-a4b-it-q4_K_M"
+                - "mistral-5-nano:95b-a7b-q4_K_M"
+                - "{{ ai_lab_embedding_model }}"
+                - "{{ ai_lab_karakeep_embedding_model }}"
             pbs:
               ansible_host: 192.168.10.30
               # Debian 13 VM (cloud-init user "ubuntu", inherited from proxmox_vms).
@@ -127,6 +136,7 @@ all:
           # nic0 is the active uplink here and an I226-V (igc), not e1000e.
           proxmox_e1000e_workaround_enabled: false
           proxmox_cpu_idle_disable_state: 3
+          proxmox_front_fan_enabled: true
           # On a surge-only UPS outlet, so it dies with the mains: no use for a shutdown signal.
           # If it moves to a battery outlet: remove this line, then run proxmox-hosts.yaml
           # with --limit pve1 --tags nut -e proxmox_nut_enabled=true.

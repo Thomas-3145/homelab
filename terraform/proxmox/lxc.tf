@@ -200,9 +200,11 @@ resource "proxmox_virtual_environment_container" "ollama" {
     cores = 16
   }
 
-  # A cap, not a reservation: Ollama unloads at idle. pve1 has 123 GB usable.
+  # A cap, not a reservation: Ollama unloads at idle. pve1 has 123 GB usable. Ollama sees all
+  # of that and not this cap, so the two largest models must fit together (53 + 23 GB). At
+  # 64 GB the kernel killed one of them (2027-01-01).
   memory {
-    dedicated = 65536
+    dedicated = 90112
   }
 
   lifecycle {

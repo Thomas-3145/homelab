@@ -75,6 +75,7 @@ services:
     environment:
       - OLLAMA_KEEP_ALIVE={{ ai_lab_keep_alive }}
       - OLLAMA_MAX_LOADED_MODELS={{ ai_lab_max_loaded_models }}
+      - OLLAMA_CONTEXT_LENGTH={{ ai_lab_context_length }}
       # Thread count for EVERY caller, not just the ones that send num_thread.
       # Ollama has no OLLAMA_NUM_THREAD env var, and when a request omits
       # num_thread it passes no -t at all and lets the embedded llama-server
