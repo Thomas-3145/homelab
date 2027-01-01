@@ -15,6 +15,17 @@ spec:
       releaseName: ingress-nginx
       valuesObject:
         controller:
+          # Two copies on different Proxmox hosts, so losing one does not take every site down.
+          # Above one replica the chart creates its own PodDisruptionBudget.
+          replicaCount: 2
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: topology.kubernetes.io/zone
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: ingress-nginx
+                      app.kubernetes.io/component: controller
           service:
             type: LoadBalancer
   destination:
