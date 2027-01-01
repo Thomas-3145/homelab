@@ -3,6 +3,6 @@ kind: Kustomization
 
 resources:
   - monitoring.yaml
-  - ingress-nginx.yaml
+  - coredns-hpa.yaml
   - argocd.yaml
   - cert-manager.yaml
