@@ -33,6 +33,14 @@
   # The unit does not exist yet during a check-mode run.
   ignore_errors: "{{ ansible_check_mode }}"
 
+- name: Restart coolercontrold
+  ansible.builtin.systemd:
+    name: coolercontrold.service
+    state: restarted
+    daemon_reload: true
+  # The package is not installed yet during a check-mode run.
+  ignore_errors: "{{ ansible_check_mode }}"
+
 - name: Reload udev rules
   ansible.builtin.command: udevadm control --reload-rules
   changed_when: true

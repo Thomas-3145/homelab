@@ -29,8 +29,13 @@
 
 - name: Control the front fan
   ansible.builtin.import_tasks: front_fan.yaml
-  when: proxmox_front_fan_enabled | bool
+  when: proxmox_front_fan_enabled | bool and not proxmox_coolercontrol_enabled | bool
   tags: front-fan
+
+- name: Control the fans with CoolerControl
+  ansible.builtin.import_tasks: coolercontrol.yaml
+  when: proxmox_coolercontrol_enabled | bool
+  tags: coolercontrol
 
 - name: Apply kernel tunables
   ansible.builtin.import_tasks: sysctl.yaml

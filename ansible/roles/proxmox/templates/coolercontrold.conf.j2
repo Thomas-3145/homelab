@@ -1,0 +1,11 @@
+# Managed by Ansible (roles/proxmox).
+[Unit]
+# Two programs must never set the same fan.
+Conflicts=front-fan.service
+After=front-fan.service
+
+[Service]
+ExecStartPre=/sbin/modprobe nct6775
+# Also runs after a crash or a kill: fixed full speed until the daemon is back.
+ExecStopPost=/bin/sh -c 'for h in /sys/class/hwmon/hwmon*; do \
+  if [ "$(cat $h/name)" = nct6799 ]; then echo 1 > $h/pwm1_enable; echo 255 > $h/pwm1; fi; done'

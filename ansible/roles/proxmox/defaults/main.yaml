@@ -40,6 +40,12 @@ proxmox_cpu_idle_disable_state: ""
 # Setting this back to false does not remove it: systemctl disable --now front-fan, reboot.
 proxmox_front_fan_enabled: false
 
+# Same job with curves that are changed in a web UI (CoolerControl, 127.0.0.1:11987 only:
+# ssh -N -L 11987:127.0.0.1:11987 root@<host>). It replaces front-fan and wins if both are on.
+# The curves live in /etc/coolercontrol on the host, not in git: a new host has none.
+# Back to front-fan: systemctl disable --now coolercontrold, swap the two switches, run the role.
+proxmox_coolercontrol_enabled: false
+
 # Kernel tunables, written as one drop-in in /etc/sysctl.d. Empty = change nothing.
 #
 # vm.swappiness — Debian ships 60, which is tuned for a desktop where swapping an idle

@@ -1,0 +1,68 @@
+---
+# CoolerControl daemon: fan curves from a web UI. See defaults/main.yaml.
+
+# Not /usr/share/keyrings: the package replaces its own key there, which would bypass the
+# checksum. If the key is changed upstream this fails until the new one is checked.
+- name: Install the CoolerControl signing key
+  ansible.builtin.get_url:
+    url: https://apt.coolercontrol.org/coolercontrol-archive-keyring.gpg
+    dest: /etc/apt/keyrings/coolercontrol.gpg
+    checksum: sha256:6e63b44f2a58df52e8383023c34d9bc01b26313dfe86bd0b254824f9a163870c
+    mode: "0644"
+
+- name: Add the CoolerControl repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/coolercontrol.sources
+    content: |
+      Types: deb
+      URIs: https://apt.coolercontrol.org/debian
+      Suites: stable
+      Components: main
+      Architectures: amd64
+      Signed-By: /etc/apt/keyrings/coolercontrol.gpg
+    mode: "0644"
+
+- name: Create the CoolerControl drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/coolercontrold.service.d
+    state: directory
+    mode: "0755"
+
+# Before the package, which starts the daemon as it installs.
+- name: Install the CoolerControl drop-in
+  ansible.builtin.template:
+    src: coolercontrold.conf.j2
+    dest: /etc/systemd/system/coolercontrold.service.d/front-fan.conf
+    mode: "0644"
+  notify: Restart coolercontrold
+
+# Only the daemon: it serves the web UI. The recommended packages are for USB fan hubs.
+- name: Install the CoolerControl daemon
+  ansible.builtin.apt:
+    name: coolercontrold
+    install_recommends: false
+    update_cache: true
+  # The repository was never added in check mode.
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Look for the older front fan service
+  ansible.builtin.stat:
+    path: /etc/systemd/system/front-fan.service
+  register: proxmox_front_fan_unit
+
+# Left on disk, so that going back is one command.
+- name: Disable the older front fan service
+  ansible.builtin.systemd:
+    name: front-fan.service
+    enabled: false
+    state: stopped
+  when: proxmox_front_fan_unit.stat.exists
+
+- name: Enable and start CoolerControl
+  ansible.builtin.systemd:
+    name: coolercontrold.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  # In check mode the package was never installed.
+  ignore_errors: "{{ ansible_check_mode }}"
