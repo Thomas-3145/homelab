@@ -6,6 +6,7 @@ After=front-fan.service
 
 [Service]
 ExecStartPre=/sbin/modprobe nct6775
-# Also runs after a crash or a kill: fixed full speed until the daemon is back.
+# Also runs after a crash or a kill, until the daemon is back: front fan (pwm1) at fixed full
+# speed, CPU fan (pwm2) back to the BIOS curve.
 ExecStopPost=/bin/sh -c 'for h in /sys/class/hwmon/hwmon*; do \
-  if [ "$(cat $h/name)" = nct6799 ]; then echo 1 > $h/pwm1_enable; echo 255 > $h/pwm1; fi; done'
+  if [ "$(cat $h/name)" = nct6799 ]; then echo 1 > $h/pwm1_enable; echo 255 > $h/pwm1; echo 5 > $h/pwm2_enable; fi; done'

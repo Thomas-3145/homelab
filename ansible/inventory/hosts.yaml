@@ -131,6 +131,7 @@ all:
           # nic0 is the active uplink here and an I226-V (igc), not e1000e.
           proxmox_e1000e_workaround_enabled: false
           proxmox_cpu_idle_disable_state: 3
+          proxmox_cpu_max_freq_khz: 4300000
           proxmox_coolercontrol_enabled: true
           # On a surge-only UPS outlet, so it dies with the mains: no use for a shutdown signal.
           # If it moves to a battery outlet: remove this line, then run proxmox-hosts.yaml
