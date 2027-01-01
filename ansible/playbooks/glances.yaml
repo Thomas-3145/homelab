@@ -1,5 +1,5 @@
 ---
-# Glances web/API server on the Proxmox hosts — feeds the Homepage "Homelab"
+# Glances web/API server on the Proxmox hosts — feeds the Glance dashboard
 # host cards (CPU, RAM, disk, temperature).
 #
 # Run with:

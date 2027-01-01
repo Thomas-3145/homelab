@@ -1,6 +1,6 @@
 ---
 # Glances runs in web-server mode (glances -w) to expose its REST API, which the
-# Homepage `glances` widget reads. The CPU temperature on the host cards comes from
+# Glance dashboard reads. The CPU temperature on the host cards comes from
 # coretemp (Intel) or k10temp (AMD), which the kernel loads by itself.
 
 - name: Install Glances and sensor tooling

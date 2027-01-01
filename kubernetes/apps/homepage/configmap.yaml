@@ -116,87 +116,127 @@ data:
               icon: vikunja.svg
               href: https://vikunja.io/docs/
   services.yaml: |
-    # Glances runs on each Proxmox host (glances -w, port 61208) — see
-    # ansible/roles/glances. No auth: LAN-only, never exposed via Cloudflare.
-    # Hosts run Debian 13 → glances v4, hence `version: 4` (API path /api/4).
-    # NOTE: `sensor:Package id 0` is the Intel coretemp label, AMD uses `Tctl`; confirm the
-    # exact name per host with:  curl http://192.168.10.12:61208/api/4/sensors
+    # Host numbers come from node-exporter via Prometheus. Homepage's glances widget
+    # pins its text to the card corners, so several of them in one card overlap.
+    # Temp is the CPU package: coretemp on Intel, k10temp (PCI 00:18.3) on AMD.
     - Infrastruktur:
         - pve1:
             icon: proxmox.svg
             href: https://192.168.10.11:8006
             description: Ryzen 9 9950X · 128GB
-            widgets:
-              - type: glances
-                url: http://192.168.10.11:61208
-                version: 4
-                metric: cpu
-                chart: false
-              - type: glances
-                url: http://192.168.10.11:61208
-                version: 4
-                metric: memory
-                chart: false
-              - type: glances
-                url: http://192.168.10.11:61208
-                version: 4
-                metric: fs:/
-                chart: false
-              - type: glances
-                url: http://192.168.10.11:61208
-                version: 4
-                metric: sensor:Tctl
-                chart: false
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+              refreshInterval: 30000
+              metrics:
+                - label: CPU
+                  query: 100 * (1 - avg(rate(node_cpu_seconds_total{nodename="pve1",mode="idle"}[5m])))
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: RAM
+                  query: 100 * (1 - node_memory_MemAvailable_bytes{nodename="pve1"} / node_memory_MemTotal_bytes{nodename="pve1"})
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: Disk
+                  query: >-
+                    100 * (1 - node_filesystem_avail_bytes{nodename="pve1",mountpoint="/"}
+                    / node_filesystem_size_bytes{nodename="pve1",mountpoint="/"})
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: Temp
+                  query: node_hwmon_temp_celsius{nodename="pve1",chip="pci0000:00_0000:00:18_3",sensor="temp1"}
+                  format:
+                    type: number
+                    suffix: " °C"
+                    options:
+                      maximumFractionDigits: 0
         - pve2:
             icon: proxmox.svg
             href: https://192.168.10.12:8006
             description: EliteDesk G1i · Ultra 5 · 64GB
-            widgets:
-              - type: glances
-                url: http://192.168.10.12:61208
-                version: 4
-                metric: cpu
-                chart: false
-              - type: glances
-                url: http://192.168.10.12:61208
-                version: 4
-                metric: memory
-                chart: false
-              - type: glances
-                url: http://192.168.10.12:61208
-                version: 4
-                metric: fs:/
-                chart: false
-              - type: glances
-                url: http://192.168.10.12:61208
-                version: 4
-                metric: sensor:Package id 0
-                chart: false
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+              refreshInterval: 30000
+              metrics:
+                - label: CPU
+                  query: 100 * (1 - avg(rate(node_cpu_seconds_total{nodename="pve2",mode="idle"}[5m])))
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: RAM
+                  query: 100 * (1 - node_memory_MemAvailable_bytes{nodename="pve2"} / node_memory_MemTotal_bytes{nodename="pve2"})
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: Disk
+                  query: >-
+                    100 * (1 - node_filesystem_avail_bytes{nodename="pve2",mountpoint="/"}
+                    / node_filesystem_size_bytes{nodename="pve2",mountpoint="/"})
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: Temp
+                  query: node_hwmon_temp_celsius{nodename="pve2",chip="platform_coretemp_0",sensor="temp1"}
+                  format:
+                    type: number
+                    suffix: " °C"
+                    options:
+                      maximumFractionDigits: 0
         - pve3:
             icon: proxmox.svg
             href: https://192.168.10.13:8006
             description: EliteDesk G8 · i5-11500T · 64GB
-            widgets:
-              - type: glances
-                url: http://192.168.10.13:61208
-                version: 4
-                metric: cpu
-                chart: false
-              - type: glances
-                url: http://192.168.10.13:61208
-                version: 4
-                metric: memory
-                chart: false
-              - type: glances
-                url: http://192.168.10.13:61208
-                version: 4
-                metric: fs:/
-                chart: false
-              - type: glances
-                url: http://192.168.10.13:61208
-                version: 4
-                metric: sensor:Package id 0
-                chart: false
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+              refreshInterval: 30000
+              metrics:
+                - label: CPU
+                  query: 100 * (1 - avg(rate(node_cpu_seconds_total{nodename="pve3",mode="idle"}[5m])))
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: RAM
+                  query: 100 * (1 - node_memory_MemAvailable_bytes{nodename="pve3"} / node_memory_MemTotal_bytes{nodename="pve3"})
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: Disk
+                  query: >-
+                    100 * (1 - node_filesystem_avail_bytes{nodename="pve3",mountpoint="/"}
+                    / node_filesystem_size_bytes{nodename="pve3",mountpoint="/"})
+                  format:
+                    type: number
+                    suffix: "%"
+                    options:
+                      maximumFractionDigits: 0
+                - label: Temp
+                  query: node_hwmon_temp_celsius{nodename="pve3",chip="platform_coretemp_0",sensor="temp1"}
+                  format:
+                    type: number
+                    suffix: " °C"
+                    options:
+                      maximumFractionDigits: 0
     - Drift:
         - Gatus:
             icon: gatus.svg
