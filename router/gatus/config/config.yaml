@@ -1,3 +1,13 @@
+alerting:
+  ntfy:
+    # Public ntfy.sh, not our own ntfy: that one runs in the cluster being watched.
+    # The topic name works as a password, so it is set in .env on the router.
+    topic: "${NTFY_TOPIC}"
+    default-alert:
+      # 2 minutes at a 10 s interval, 6 minutes at 30 s.
+      failure-threshold: 12
+      send-on-resolved: true
+
 endpoints:
   - name: pve1
     group: homelab
@@ -5,6 +15,8 @@ endpoints:
     interval: 10s
     conditions:
       - "[CONNECTED] == true"
+    alerts:
+      - type: ntfy
 
   - name: pve2
     group: homelab
@@ -12,6 +24,8 @@ endpoints:
     interval: 10s
     conditions:
       - "[CONNECTED] == true"
+    alerts:
+      - type: ntfy
 
   - name: pve3
     group: homelab
@@ -19,6 +33,8 @@ endpoints:
     interval: 10s
     conditions:
       - "[CONNECTED] == true"
+    alerts:
+      - type: ntfy
 
   - name: ups-nut
     group: homelab
@@ -27,3 +43,16 @@ endpoints:
     interval: 30s
     conditions:
       - "[CONNECTED] == true"
+    alerts:
+      - type: ntfy
+
+  # Goes through the ingress to our own ntfy, so it fails when either is down. Does not
+  # test Prometheus or Alertmanager.
+  - name: k3s-ntfy
+    group: homelab
+    url: https://ntfy.3145.blog/v1/health
+    interval: 10s
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: ntfy

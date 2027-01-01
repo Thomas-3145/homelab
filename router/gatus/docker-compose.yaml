@@ -3,6 +3,13 @@ services:
     image: twinproduction/gatus:latest
     container_name: gatus
     restart: unless-stopped
+    # NTFY_TOPIC=<secret topic on ntfy.sh>. Not in git.
+    env_file: .env
+    # Same DNS setup as cloudflared, for the same reason: Docker's embedded resolver
+    # broke after a power loss, which is exactly when these alerts are needed.
+    network_mode: bridge
+    dns:
+      - 172.17.0.1
     ports:
       # Bind to LAN addresses only: Docker DNAT bypasses the firewall zones, WAN included
       - "192.168.8.1:8888:8080"
