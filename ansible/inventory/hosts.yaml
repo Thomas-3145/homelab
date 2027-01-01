@@ -40,8 +40,7 @@ all:
               hosts:
                 k3s-cp-01:
                   ansible_host: 192.168.10.21
-                  # Still on pve2, moves to the new pve1 after worker-01 (moved 2027-01-01).
-                  # The zone stays "pve1" on purpose: Longhorn requires one replica
+                  # Longhorn requires one replica
                   # per zone (replicaZoneSoftAntiAffinity: false) with 3 replicas, so
                   # fewer than three zones would leave every volume unable to rebuild.
                   k3s_node_labels:

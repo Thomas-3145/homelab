@@ -28,8 +28,8 @@ proxmox_qemu_cpu_weight: ""
 
 # Number of a CPU idle state to disable (stateN in /sys/devices/system/cpu/cpu0/cpuidle).
 # Empty = leave all on. On pve1 state 3 (C3, 350 us wake-up) made the 2.5G NIC drop packets
-# (rx_missed_errors) during large copies: 75-82 per 15 million with it, 0 without. A larger
-# receive ring did not help, and idle power was the same (26 W).
+# (rx_missed_errors) during large copies: 75-82 per 15 million with it, 0 without in the same
+# test. In real VM moves it fell from about 20 700 to 1 600, not to 0. Idle power was the same.
 proxmox_cpu_idle_disable_state: ""
 
 # Kernel tunables, written as one drop-in in /etc/sysctl.d. Empty = change nothing.

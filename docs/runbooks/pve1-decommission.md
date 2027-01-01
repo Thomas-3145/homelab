@@ -110,26 +110,22 @@ pvecm expected 1
 It resets itself when the other node returns. There are no HA resources, so no
 node fences itself. Reboot hosts one at a time and wait for `Quorate: Yes`.
 
-Likewise for k3s: two of three etcd members are on pve2, so if pve2 is down the
-Kubernetes API is down until it returns. pve3 alone is not enough.
+Since 2027-01-01 there are three hosts again, so this is only for the case where two are down.
+k3s has one etcd member per host and survives the loss of any one of them.
 
 ## Longhorn zones
 
-`topology.kubernetes.io/zone` is left at `pve1` on k3s-cp-01 and k3s-worker-01
-even though they now run on pve2/pve3. Longhorn is configured with strict zone
-anti-affinity and 3 replicas; relabelling to the real host would leave two zones
-for three replicas and no volume could rebuild a lost replica. With the old labels
-each volume still has one replica in zone pve2 (on pve2) and one in zone pve3 (on
-pve3), so both pve2 and pve3 hold a copy.
+`topology.kubernetes.io/zone` names the Proxmox host of each k3s VM. Longhorn has strict zone
+anti-affinity and 3 replicas, so there must be three zones. From 2026-11-29 to 2027-01-01
+cp-01 and worker-01 kept `zone=pve1` while they ran on pve2 and pve3. Since they moved to the
+new pve1 2027-01-01 the labels are true. pve1 is not on the UPS battery, so cp-01 loses power
+in an outage. cp-02 and cp-03 keep quorum.
 
-The AM5 node joined as `pve1` 2027-01-01. **Still do not relabel**: the label becomes true for
-a VM when that VM moves to pve1. worker-01 moved 2027-01-01. cp-01 follows after 2–3 days
-without problems, although pve1 is not on the UPS battery (decided 2027-01-01): it ends the
-situation where losing pve2 takes etcd down.
+Moves to pve1 must be offline (Intel → AMD with `cpu: host`). As done for worker-01 and
+cp-01, 6–7 min for 100 GB over 2.5G:
 
-Moves to pve1 must be offline (Intel → AMD with `cpu: host`). As done for worker-01, 6 min for
-100 GB over 2.5G:
-
+0. Control plane only: save a snapshot on another node, `sudo k3s etcd-snapshot save`, and check
+   `/readyz/etcd` on all three.
 1. `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data`, then wait until all pods
    are ready. authentik restarts when its database moves.
 2. `qm shutdown <id>` and wait for `stopped`. It can take over 50 s.

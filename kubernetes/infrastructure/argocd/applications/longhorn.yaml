@@ -24,7 +24,7 @@ spec:
           # wins for every PVC that names it, so nothing actually ran at 2 — the
           # mismatch only misled anyone reading the values. 3 is also the correct
           # number here: strict zone anti-affinity puts one copy in each of the zones
-          # pve1/pve2/pve3. cp-01 keeps zone=pve1 while it still runs on pve2. See docs/runbooks/pve1-decommission.md, "Longhorn zones".
+          # pve1/pve2/pve3, which match the Proxmox hosts.
           defaultReplicaCount: 3
           taintToleration: "node-role.kubernetes.io/control-plane:NoSchedule"
           # Without this, Longhorn only knows the VMs are distinct *nodes* and may put

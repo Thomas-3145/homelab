@@ -123,12 +123,12 @@ resource "proxmox_virtual_environment_container" "ai_lab" {
   # 52 GB cap so a large overnight model fits. It's a cap, not a reservation —
   # Ollama unloads at idle (keep_alive=0) so daytime usage stays low.
   #
-  # pve2 RAM budget (62 GB usable): cp-01 6 + cp-02 6 + worker-02 6 + arr-stack 6
-  # + ai-lab 52 = 76 GB of caps. That is deliberate overcommit, valid only because arr-stack
+  # pve2 RAM budget (62 GB usable): cp-02 6 + worker-02 6 + arr-stack 6
+  # + ai-lab 52 = 70 GB of caps. That is deliberate overcommit, valid only because arr-stack
   # rarely reaches its cap and ai-lab holds RAM only while a model is loaded.
   # The LIA VM central-01 (105, 6 GB) was destroyed 2026-12-07, which is
   # what makes the remaining overcommit survivable. If a run ever OOMs the host,
-  # shrink this cap first — cp-01 and cp-02 both run etcd, and losing pve2 loses quorum.
+  # shrink this cap first — cp-02 runs etcd.
   memory {
     dedicated = 53248
   }

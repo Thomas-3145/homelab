@@ -100,8 +100,8 @@ and it's the work I want to do.
         │   Ryzen 9950X  │ │ │   i5-11500T    │
         │   128GB        │ │ │   64GB · UPS   │
         ├────────────────┤ │ ├────────────────┤
-        │ worker-01  .52 │ │ │ cp-03      .23 │   k3s HA control plane
-        │                │ │ │ worker-03  .54 │   embedded etcd
+        │ cp-01      .21 │ │ │ cp-03      .23 │   k3s HA control plane
+        │ worker-01  .52 │ │ │ worker-03  .54 │   embedded etcd, one per host
         │                │ │ │ PBS (VM)   .30 │
         └────────────────┘ │ └────────────────┘
                    ┌───────┴────────┐
@@ -109,7 +109,6 @@ and it's the work I want to do.
                    │   Ultra5       │
                    │   64GB · UPS   │
                    ├────────────────┤
-                   │ cp-01      .21 │   (2 etcd on pve2 until cp-01 moves to pve1)
                    │ cp-02      .22 │
                    │ worker-02  .53 │
                    │ arr-stack  .40 │   LXCs
