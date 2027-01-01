@@ -234,8 +234,8 @@ data:
                     # Root requires auth (401); this endpoint is unauthenticated.
                     check-url: http://stirling-pdf.stirling-pdf.svc.cluster.local/api/v1/info/status
                     icon: di:stirling-pdf
-                  - title: Ollama
-                    url: http://192.168.10.42:11434
+                  - title: AI-chatt
+                    url: http://192.168.10.42:3000
                     icon: di:ollama
 
               - type: monitor

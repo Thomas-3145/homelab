@@ -412,10 +412,11 @@ data:
             # Stirling's root path requires auth (401) — use its status endpoint,
             # which is unauthenticated and returns {"status":"UP"}.
             siteMonitor: http://stirling-pdf.stirling-pdf.svc.cluster.local/api/v1/info/status
-        - Ollama:
-            icon: ollama.svg
-            href: http://192.168.10.42:11434
-            description: Lokal LLM · taggar Karakeep
+        - AI-chatt:
+            icon: open-webui.svg
+            href: http://192.168.10.42:3000
+            description: Open WebUI · lokala modeller
+            # Ollama itself, which also tags Karakeep's bookmarks.
             siteMonitor: http://192.168.10.42:11434
     - Media:
         - Jellyfin:
