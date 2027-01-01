@@ -75,9 +75,6 @@ data:
         style: row
         columns: 3
         useEqualHeights: true
-    providers:
-      longhorn:
-        url: http://longhorn-frontend.longhorn-system.svc.cluster.local
   kubernetes.yaml: |
     mode: cluster
   bookmarks.yaml: |
@@ -519,6 +516,28 @@ data:
                   service_name: Radarr
                   color: amber
   widgets.yaml: |
+    # Data from the Glances API on each Proxmox host (Ansible role `glances`).
+    - glances:
+        url: http://192.168.10.11:61208
+        version: 4
+        cpu: true
+        mem: true
+        disk: /
+        label: pve1
+    - glances:
+        url: http://192.168.10.12:61208
+        version: 4
+        cpu: true
+        mem: true
+        disk: /
+        label: pve2
+    - glances:
+        url: http://192.168.10.13:61208
+        version: 4
+        cpu: true
+        mem: true
+        disk: /
+        label: pve3
     - search:
         provider: google
         target: _blank
@@ -534,18 +553,3 @@ data:
         timezone: Europe/Stockholm
         units: metric
         cache: 5
-    - kubernetes:
-        cluster:
-          show: true
-          cpu: true
-          memory: true
-          showLabel: true
-          label: "cluster"
-        nodes:
-          show: false
-    # Uses providers.longhorn. Collapsed to the aggregate bar only — the
-    # per-node breakdown belongs in the Longhorn UI, not the header.
-    - longhorn:
-        expanded: false
-        total: true
-        labels: false
