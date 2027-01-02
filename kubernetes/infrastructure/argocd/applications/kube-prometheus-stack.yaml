@@ -24,9 +24,7 @@ spec:
             # local-path, not longhorn: metrics are replaceable, and 3x replicating
             # a TSDB that writes continuously costs disk this cluster does not have.
             #
-            # Pinned to worker-02 because it is the only node with real headroom
-            # (36.9Gi free vs 11-20Gi elsewhere). Prometheus needs
-            # ~1.5Gi of its 12Gi. Revisit once vda is mounted.
+            # Pinned to worker-02: a local-path volume cannot move to another node.
             retention: 15d
             retentionSize: 12GB  # hard cap — retention alone has no size brake
             storageSpec:
@@ -107,6 +105,10 @@ spec:
         kubeProxy:
           enabled: false
         kubeScheduler:
+          enabled: false
+        # k3s exposes no etcd metrics unless etcd-expose-metrics is set, so the chart's 15
+        # etcd alerts could never fire. Nothing here monitors etcd itself.
+        kubeEtcd:
           enabled: false
         additionalPrometheusRulesMap:
           custom-alerts:
@@ -238,6 +240,29 @@ spec:
                     annotations:
                       summary: "No successful Velero backup in 25 hours"
                       description: "Schedule daily-cluster has not completed a successful backup in over 25 hours, or Velero's metrics are missing."
+              - name: argocd-alerts
+                rules:
+                  # max by: the alert stays the same one when the app changes state.
+                  - alert: ArgoCDAppUnhealthy
+                    expr: >-
+                      max by (name) (
+                        argocd_app_info{health_status!="Healthy"}
+                        or argocd_app_info{sync_status!="Synced"}
+                      )
+                    for: 30m
+                    labels:
+                      severity: warning
+                    annotations:
+                      summary: "ArgoCD application {{ $labels.name }} needs attention"
+                      description: "{{ $labels.name }} has not been Synced and Healthy for 30 minutes."
+                  - alert: ArgoCDMetricsMissing
+                    expr: absent(argocd_app_info)
+                    for: 15m
+                    labels:
+                      severity: warning
+                    annotations:
+                      summary: "ArgoCD metrics are missing"
+                      description: "Prometheus gets no metrics from the ArgoCD application controller, so ArgoCDAppUnhealthy cannot fire."
               - name: cert-alerts
                 rules:
                   - alert: CertificateExpiringSoon
@@ -336,18 +361,14 @@ spec:
               - secretName: grafana-tls
                 hosts:
                   - grafana.3145.blog
-        nodeExporter:
+        # The subchart's own key. Under nodeExporter the chart ignores resources.
+        prometheus-node-exporter:
           resources:
             requests:
               memory: 20Mi
               cpu: 10m
             limits:
               memory: 64Mi
-              cpu: 100m
-          tolerations:
-            - key: node-role.kubernetes.io/control-plane
-              operator: Exists
-              effect: NoSchedule
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

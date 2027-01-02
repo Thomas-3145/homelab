@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - grafana-cluster-overview.yaml
+  - servicemonitor-argocd.yaml
   - servicemonitor-cert-manager.yaml
   - servicemonitor-longhorn.yaml
   - nut-exporter.yaml

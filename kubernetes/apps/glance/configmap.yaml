@@ -498,9 +498,8 @@ data:
                       # velero_backup_last_status stays 1 through a
                       # PartiallyFailed run, so it is useless as a health
                       # signal. Item errors is what actually goes non-zero.
-                      # Size is shown in MB, not GB: the tarball currently holds
-                      # cluster metadata only (~1.6 MB) because CSI snapshots are
-                      # not wired up yet, so a GB figure would round to 0.0.
+                      # Size is shown in MB, not GB: the tarball holds cluster
+                      # metadata only (~1.6 MB). Volume data goes to R2 separately.
                       query: velero_backup_items_errors{schedule="daily-cluster"}
                   size:
                     url: *prom-url

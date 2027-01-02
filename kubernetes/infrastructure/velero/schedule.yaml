@@ -4,7 +4,9 @@ metadata:
   name: daily-cluster
   namespace: velero
 spec:
-  schedule: "0 2 * * *"
+  # UTC: 05:30 or 06:30 in Stockholm. After the kured window (02:00-05:00), so a node
+  # reboot cannot interrupt the backup.
+  schedule: "30 4 * * *"
   template:
     ttl: 720h
     includedNamespaces:
@@ -190,8 +192,8 @@ spec:
           pre:
             - exec:
                 container: vaultwarden
-                # Vaultwarden ships its own backup subcommand (since 1.32.1;
-                # this runs 1.37.1), which uses SQLite's online backup API and
+                # Vaultwarden ships its own backup subcommand (since
+                # 1.32.1), which uses SQLite's online backup API and
                 # needs no sqlite3 binary and no admin cookie. It writes
                 # /data/db_<YYYYMMDD>_<HHMMSS>.sqlite3 onto the same PVC.
                 #

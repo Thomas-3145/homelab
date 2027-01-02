@@ -364,14 +364,13 @@ data:
               "fieldConfig": {
                 "defaults": {
                   "color": { "mode": "thresholds" },
-                  "mappings": [
-                    { "options": { "0": { "color": "gray", "index": 0, "text": "Unknown" } }, "type": "value" },
-                    { "options": { "1": { "color": "green", "index": 1, "text": "Healthy" } }, "type": "value" },
-                    { "options": { "2": { "color": "orange", "index": 2, "text": "Degraded" } }, "type": "value" },
-                    { "options": { "3": { "color": "red", "index": 3, "text": "Faulted" } }, "type": "value" }
-                  ],
+                  "mappings": [],
                   "thresholds": { "mode": "absolute", "steps": [{ "color": "green" }] }
-                }, "overrides": []
+                }, "overrides": [
+                  { "matcher": { "id": "byName", "options": "unknown" }, "properties": [{ "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green" }, { "color": "blue", "value": 1 }] } }] },
+                  { "matcher": { "id": "byName", "options": "degraded" }, "properties": [{ "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green" }, { "color": "orange", "value": 1 }] } }] },
+                  { "matcher": { "id": "byName", "options": "faulted" }, "properties": [{ "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green" }, { "color": "red", "value": 1 }] } }] }
+                ]
               },
               "gridPos": { "h": 8, "w": 6, "x": 6, "y": 41 },
               "id": 7,
@@ -384,10 +383,10 @@ data:
               "targets": [{
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
                 "editorMode": "code",
-                "expr": "longhorn_node_status",
-                "instant": true, "legendFormat": "{{node}}", "range": false, "refId": "A"
+                "expr": "sum by (state) (longhorn_volume_robustness)",
+                "instant": true, "legendFormat": "{{state}}", "range": false, "refId": "A"
               }],
-              "title": "Longhorn Volume Health", "type": "stat"
+              "title": "Longhorn Volumes by State", "type": "stat"
             },
             {
               "datasource": { "type": "prometheus", "uid": "prometheus" },
@@ -410,10 +409,10 @@ data:
               "targets": [{
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
                 "editorMode": "code",
-                "expr": "velero_backup_last_status",
+                "expr": "(time() - velero_backup_last_successful_timestamp{schedule=\"daily-cluster\"}) / 3600",
                 "instant": true, "legendFormat": "{{schedule}}", "range": false, "refId": "A"
               }],
-              "title": "Last Velero Backup (hours ago)", "type": "stat"
+              "title": "Last Successful Velero Backup (hours ago)", "type": "stat"
             },
             {
               "datasource": { "type": "prometheus", "uid": "prometheus" },

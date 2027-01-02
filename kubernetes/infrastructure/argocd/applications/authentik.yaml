@@ -57,10 +57,9 @@ spec:
         # (auth.3145.blog), not here — the chart ingress stays disabled so there
         # is exactly one place that owns the host and the cert.
         #
-        # The worker previously fired a permanent CPUThrottlingHigh alert at
-        # 200m. Raised to 500m: authentik's worker is bursty (blueprint
-        # reconciliation, outpost sync) and throttling it just makes the bursts
-        # last longer without saving anything on an idle cluster.
+        # The worker has no CPU limit. It is bursty (blueprint reconciliation, outpost
+        # sync) and averages 0.03 cores, but was still throttled in 31 % of periods at
+        # 500m, so CPUThrottlingHigh fired all the time.
         server:
           replicas: 1
           ingress:
@@ -81,7 +80,6 @@ spec:
               cpu: 100m
             limits:
               memory: 1Gi
-              cpu: 500m
   destination:
     server: https://kubernetes.default.svc
     namespace: authentik

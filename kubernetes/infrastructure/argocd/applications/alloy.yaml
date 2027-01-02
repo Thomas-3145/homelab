@@ -10,16 +10,13 @@ spec:
   source:
     repoURL: https://grafana.github.io/helm-charts
     chart: alloy
-    # NOTE: verify against the latest alloy chart before first sync — Renovate
-    # will bump it afterwards. If the hostPath mount key below errors, check the
-    # chart's values (alloy.mounts.varlog) for that version.
     targetRevision: 1.2.1
     helm:
       releaseName: alloy
       valuesObject:
         controller:
           type: daemonset
-          # Run on control-plane nodes too (Loki + most infra pods live there).
+          # Run on control-plane nodes too, so their pod logs are collected.
           tolerations:
             - key: node-role.kubernetes.io/control-plane
               operator: Exists
