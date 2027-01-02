@@ -101,41 +101,9 @@
   become: true
   gather_facts: false
 
-  # The common role hardens SSH to port 22456. A freshly provisioned LXC, however,
-  # still listens on the default port 22. Probe both from the control node and pick
-  # the reachable one, so this playbook works on first bootstrap (port 22) and on
-  # every later run (port 22456) without manual overrides.
   pre_tasks:
-    - name: Probe candidate SSH ports (prefer hardened 22456)
-      ansible.builtin.wait_for:
-        host: "{{ ansible_host }}"
-        port: "{{ item }}"
-        timeout: 3
-      delegate_to: localhost
-      become: false
-      register: ai_ssh_probe
-      ignore_errors: true
-      # wait_for is skipped under --check, which would always select 22456.
-      check_mode: false
-      loop:
-        - 22456
-        - 22
-      # Needed even with --tags: these tasks set up the connection.
-      tags: always
-
-    - name: Fail if neither SSH port is reachable
-      ansible.builtin.fail:
-        msg: "{{ inventory_hostname }} ({{ ansible_host }}) is not reachable on port 22 or 22456."
-      when: ai_ssh_probe.results | selectattr('failed', 'equalto', false) | list | length == 0
-      tags: always
-
-    - name: Select the first reachable SSH port
-      ansible.builtin.set_fact:
-        ansible_port: "{{ ai_ssh_probe.results | selectattr('failed', 'equalto', false) | map(attribute='item') | first }}"
-      tags: always
-
-    - name: Gather facts now that the SSH port is known
-      ansible.builtin.setup:
+    - name: Select the SSH port
+      ansible.builtin.import_tasks: tasks/select-ssh-port.yaml
       tags: always
 
   roles:

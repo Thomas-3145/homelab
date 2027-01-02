@@ -73,6 +73,12 @@
 # other's block. That left three control plane nodes in three different states and
 # meant a prepare.yaml run could silently re-enable servicelb. Anything that
 # belongs in config.yaml belongs here.
+- name: Check whether k3s is installed
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ 'k3s' if inventory_hostname in groups['k3s_control_plane'] else 'k3s-agent' }}.service"
+  register: k3s_node_unit
+  tags: k3s-config
+
 - name: Ensure k3s config directory exists
   ansible.builtin.file:
     path: /etc/rancher/k3s

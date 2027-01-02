@@ -1,0 +1,32 @@
+---
+# The common role moves SSH to 22456, but a fresh VM or LXC still listens on 22. Probe both
+# and use the one that answers, so the first run and later runs need no overrides.
+# Import from pre_tasks with `tags: always` and `gather_facts: false`.
+
+- name: Probe candidate SSH ports (prefer hardened 22456)
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ item }}"
+    timeout: 3
+  delegate_to: localhost
+  become: false
+  register: ssh_probe
+  ignore_errors: true
+  # wait_for is skipped under --check, which would always select 22456. It only opens a
+  # TCP connection, so it is safe to run for real.
+  check_mode: false
+  loop:
+    - 22456
+    - 22
+
+- name: Fail if neither SSH port is reachable
+  ansible.builtin.fail:
+    msg: "{{ inventory_hostname }} ({{ ansible_host }}) is not reachable on port 22 or 22456."
+  when: ssh_probe.results | selectattr('failed', 'equalto', false) | list | length == 0
+
+- name: Select the first reachable SSH port
+  ansible.builtin.set_fact:
+    ansible_port: "{{ ssh_probe.results | selectattr('failed', 'equalto', false) | map(attribute='item') | first }}"
+
+- name: Gather facts now that the SSH port is known
+  ansible.builtin.setup:

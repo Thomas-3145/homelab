@@ -44,16 +44,7 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
       interval: 30s
-      # 5s was too tight. server.py is a single uvicorn worker, so while it is
-      # transcribing on CPU (P-cores ~92%) /health sometimes answers slower than
-      # that, and three misses in a row flip the container to unhealthy while it
-      # is working correctly. Seen 2026-08-30 mid-transcription of F2_del_2/F2_del_3.
-      #
-      # 30s and not more: OpenVINO releases the GIL during inference, so the
-      # event loop does serve /health while a lecture is being transcribed. That
-      # run spanned ~14 check intervals and missed only 2 of them — the worker is
-      # responsive, it just needs slack under load. If a whole transcription ever
-      # goes dark instead, the cause is different and this value is not the fix.
+      # Slack for when transcription keeps every core busy.
       timeout: 30s
       # Compiling Whisper takes ~110 s for NPU and ~2.5 s for CPU, and GenAI's
       # CACHE_DIR does not cover Whisper on NPU, so that cost is paid at every start.

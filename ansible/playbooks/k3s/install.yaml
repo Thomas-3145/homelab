@@ -2,9 +2,12 @@
 # Installs a HA k3s cluster with embedded etcd across 3 control plane nodes.
 # Run: ansible-playbook -i inventory/hosts.yaml playbooks/k3s/install.yaml
 #
-# Play 1: Bootstrap first node with --cluster-init (creates etcd cluster)
+# Play 1: Bootstrap first node with --cluster-init (creates etcd cluster), then kube-vip
 # Play 2: Join remaining nodes to the cluster via token
 # Play 3: Fetch kubeconfig to local machine for kubectl access
+
+# --tls-san: without it the API certificate does not cover the VIP, and every join and
+# kubectl call through 192.168.10.100 fails with an x509 error (tested on v1.35.12).
 
 # --- Play 1: Bootstrap the cluster ----------------------------------------
 - name: Initialise k3s cluster
@@ -18,10 +21,27 @@
         creates: /usr/local/bin/k3s
       environment:
         INSTALL_K3S_VERSION: "{{ k3s_version }}"
-        INSTALL_K3S_EXEC: "server --cluster-init --disable=traefik --disable=servicelb"
+        INSTALL_K3S_EXEC: "server --cluster-init --disable=traefik --disable=servicelb --tls-san=192.168.10.100"
 
-    - name: Wait for k3s API
+    - name: Wait for the local API server to be ready
+      ansible.builtin.command: k3s kubectl --server=https://127.0.0.1:6443 --request-timeout=5s get --raw /readyz
+      register: k3s_readyz
+      until: k3s_readyz.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    # Every other node joins through the VIP, so kube-vip has to run first.
+    - name: Deploy kube-vip
+      ansible.builtin.command:
+        cmd: k3s kubectl apply -f -
+        stdin: "{{ lookup('file', inventory_dir ~ '/../../kubernetes/bootstrap/kube-vip.yaml') }}"
+      register: kube_vip_apply
+      changed_when: kube_vip_apply.stdout is search('created|configured')
+
+    - name: Wait for the API on the VIP
       ansible.builtin.wait_for:
+        host: 192.168.10.100
         port: 6443
 
     # Token is needed by other nodes to join the cluster
@@ -41,6 +61,7 @@
 - name: Join remaining servers
   hosts: k3s_servers
   become: true
+  serial: 1  # etcd accepts one joining member at a time
 
   tasks:
     - name: Install k3s (join server)
@@ -49,14 +70,18 @@
         creates: /usr/local/bin/k3s
       environment:
         INSTALL_K3S_VERSION: "{{ k3s_version }}"
-        INSTALL_K3S_EXEC: "server --disable=traefik --disable=servicelb"
+        INSTALL_K3S_EXEC: "server --disable=traefik --disable=servicelb --tls-san=192.168.10.100"
         K3S_URL: "https://192.168.10.100:6443"
         K3S_TOKEN: "{{ hostvars['k3s-cp-01'].k3s_token }}"
       no_log: true
 
-    - name: Wait for k3s API
-      ansible.builtin.wait_for:
-        port: 6443
+    - name: Wait for the local API server to be ready
+      ansible.builtin.command: k3s kubectl --server=https://127.0.0.1:6443 --request-timeout=5s get --raw /readyz
+      register: k3s_readyz
+      until: k3s_readyz.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: false
 
 # --- Play 3: Fetch kubeconfig to local machine ----------------------------
 - name: Fetch kubeconfig

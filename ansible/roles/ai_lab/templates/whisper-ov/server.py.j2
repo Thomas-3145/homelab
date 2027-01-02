@@ -11,6 +11,7 @@ what makes the NPU device usable at all — hence a long-running service rather 
 CLI per recording.
 """
 import os
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -32,7 +33,8 @@ SAMPLE_RATE = 16000
 # One inference at a time. The NPU enforces this in hardware — without the lock two
 # concurrent requests interleave into the same pipeline object and fail inside the
 # driver. On CPU it is still what you want: a second request would otherwise contend
-# for the same cores and slow both down rather than finishing either.
+# for the same cores and slow both down rather than finishing either. Decoding is inside
+# the lock too, so waiting requests don't each hold a decoded recording in memory.
 _lock = threading.Lock()
 _pipe = None
 
@@ -53,8 +55,9 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 
+# async, so it never waits for a worker thread behind queued transcriptions.
 @app.get("/health")
-def health() -> dict:
+async def health() -> dict:
     return {"status": "ok" if _pipe else "loading", "device": DEVICE, "model": MODEL}
 
 
@@ -73,21 +76,21 @@ def decode(path: str) -> np.ndarray:
 
 
 @app.post("/asr", response_class=PlainTextResponse)
-async def asr(audio_file: UploadFile = File(...), task: str = "transcribe",
-              language: str = LANGUAGE, output: str = "txt") -> str:
+def asr(audio_file: UploadFile = File(...), task: str = "transcribe",
+        language: str = LANGUAGE, output: str = "txt") -> str:
+    # Not async: FastAPI then runs it in a worker thread, so /health keeps answering.
     # Audio goes via a temp file rather than a pipe: ffmpeg needs to seek to read
     # the moov atom in an mp4, and cannot seek on stdin.
     suffix = os.path.splitext(audio_file.filename or "")[1] or ".bin"
-    with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
-        tmp.write(await audio_file.read())
-        tmp.flush()
-        audio = decode(tmp.name)
-
-    duration = len(audio) / SAMPLE_RATE
-    started = time.perf_counter()
     with _lock:
+        with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
+            shutil.copyfileobj(audio_file.file, tmp)
+            tmp.flush()
+            audio = decode(tmp.name)
+        duration = len(audio) / SAMPLE_RATE
+        started = time.perf_counter()
         result = _pipe.generate(audio, language=f"<|{language}|>", task=task)
-    elapsed = time.perf_counter() - started
+        elapsed = time.perf_counter() - started
     print(f"[whisper-ov] {audio_file.filename}: {duration:.0f}s audio in "
           f"{elapsed:.0f}s ({duration / elapsed:.1f}x realtime)", flush=True)
 

@@ -5,8 +5,7 @@
 #   pve2 (netserver)  driver = usbhid-ups, listens on 0.0.0.0:3493
 #   clients           monitor apc@192.168.10.12, shut down on power loss
 #
-# The role-on-host is decided by `proxmox_nut_server_host` and `proxmox_nut_role`. Source for the original setup:
-# homelab-hardware/configuration/proxmox/setup-nut-server.sh.
+# The role-on-host is decided by `proxmox_nut_server_host` and `proxmox_nut_role`.
 
 - name: Load NUT secrets
   community.sops.load_vars:
@@ -131,6 +130,18 @@
 - name: Restart NUT before using the new password
   ansible.builtin.meta: flush_handlers
 
+# Before upsrw, which needs upsd running.
+- name: Enable and start NUT services (server)
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - nut-server
+    - nut-monitor
+  when: proxmox_nut_role == 'server'
+  ignore_errors: "{{ ansible_check_mode }}"
+
 - name: Set UPS low-battery thresholds (server)
   # upsrw writes to the UPS itself, so this is only idempotent by way of the
   # changed_when check below — read the value back and only report a change if
@@ -147,6 +158,10 @@
     label: "{{ item.var }}={{ item.value }}"
   when: proxmox_nut_role == 'server'
   register: proxmox_nut_upsrw
+  # upsd answers a few seconds before the driver has data from the UPS.
+  until: proxmox_nut_upsrw.rc == 0
+  retries: 5
+  delay: 3
   changed_when: proxmox_nut_upsrw.rc == 0
   no_log: true
 
@@ -162,17 +177,6 @@
   register: proxmox_nut_readback
   changed_when: false
   failed_when: proxmox_nut_readback.stdout | trim != item.value | string
-
-- name: Enable and start NUT services (server)
-  ansible.builtin.systemd:
-    name: "{{ item }}"
-    enabled: true
-    state: started
-  loop:
-    - nut-server
-    - nut-monitor
-  when: proxmox_nut_role == 'server'
-  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Enable and start NUT monitor (client)
   ansible.builtin.systemd:

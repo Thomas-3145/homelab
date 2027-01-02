@@ -23,3 +23,8 @@
     state: started
     enabled: true
   listen: Restart sshd
+
+- name: Restart fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: restarted

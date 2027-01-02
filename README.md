@@ -134,7 +134,7 @@ cd ..
 # 3. Bootstrap ArgoCD — it takes it from there
 # Prerequisite: ArgoCD itself is installed, with the KSOPS patches in
 # kubernetes/infrastructure/argocd/patches/ — see docs/runbooks/argocd-upgrade.md.
-kubectl apply -f kubernetes/bootstrap/   # kube-vip + root-app; no kustomization
+kubectl apply -f kubernetes/bootstrap/   # root-app; kube-vip is already there from step 2
 ```
 
 ---

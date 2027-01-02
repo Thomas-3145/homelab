@@ -53,10 +53,10 @@
     src: docker-compose.yaml.j2
     dest: /opt/arr-stack/docker-compose.yaml
     mode: "0644"
-  notify: Restart arr-stack
 
 - name: Start arr-stack
   community.docker.docker_compose_v2:
     project_src: /opt/arr-stack
     state: present
     pull: missing
+    remove_orphans: true

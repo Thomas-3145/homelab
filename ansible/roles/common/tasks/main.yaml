@@ -113,6 +113,7 @@
   notify: Restart sshd
 
 # -- Security --
+# Tagged so `--tags fail2ban` can run without this role's `upgrade: dist`.
 - name: Install fail2ban and unattended-upgrades
   ansible.builtin.apt:
     name:
@@ -120,12 +121,26 @@
       - unattended-upgrades
     state: present
     update_cache: true
+  tags: fail2ban
+
+# The stock jail bans port 22 only, but sshd listens on 22456, so a ban blocked nothing.
+# 22 stays for a new guest whose sshd has not moved yet.
+- name: Point the fail2ban sshd jail at the real SSH port
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/sshd-port.local
+    content: |
+      [sshd]
+      port = 22,22456
+    mode: "0644"
+  notify: Restart fail2ban
+  tags: fail2ban
 
 - name: Enable and start fail2ban
   ansible.builtin.systemd:
     name: fail2ban
     enabled: true
     state: started
+  tags: fail2ban
 
 - name: Enable unattended-upgrades
   ansible.builtin.copy:

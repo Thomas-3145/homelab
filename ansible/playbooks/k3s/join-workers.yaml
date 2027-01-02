@@ -26,6 +26,12 @@
 - name: Join worker nodes
   hosts: k3s_workers
   become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Select the SSH port
+      ansible.builtin.import_tasks: ../tasks/select-ssh-port.yaml
+      tags: always
 
   roles:
     - common

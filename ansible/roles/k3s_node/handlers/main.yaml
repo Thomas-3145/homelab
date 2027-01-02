@@ -5,10 +5,13 @@
 #
 # Running containers survive a kubelet restart, so this is non-disruptive;
 # a PreferNoSchedule taint never evicts existing pods either.
+#
+# Skipped on a new node: prepare.yaml writes the config before k3s is installed.
 - name: Restart k3s
   ansible.builtin.systemd:
     name: "{{ 'k3s' if inventory_hostname in groups['k3s_control_plane'] else 'k3s-agent' }}"
     state: restarted
+  when: k3s_node_unit.stat.exists
 
 # prepare.yaml takes one control plane node at a time. Without this wait the next
 # etcd member could restart before this one is back, and quorum would be lost.
@@ -20,7 +23,9 @@
   retries: 30
   delay: 5
   changed_when: false
-  when: inventory_hostname in groups['k3s_control_plane']
+  when:
+    - k3s_node_unit.stat.exists
+    - inventory_hostname in groups['k3s_control_plane']
 
 # Applies the networkd drop-in to the running system without reconfiguring eth0.
 - name: Clear eth0 DNS servers

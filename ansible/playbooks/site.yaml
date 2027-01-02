@@ -4,6 +4,8 @@
 
 - name: Prepare nodes
   import_playbook: k3s/prepare.yaml
+- name: Install Longhorn prerequisites
+  import_playbook: k3s/prepare-longhorn.yaml
 - name: Install k3s
   import_playbook: k3s/install.yaml
 - name: Join workers
