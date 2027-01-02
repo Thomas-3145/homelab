@@ -19,11 +19,6 @@
     dest: "{{ pbs_repo_keyring }}"
     mode: "0644"
 
-- name: Remove PBS enterprise (paid) repo if present
-  ansible.builtin.file:
-    path: /etc/apt/sources.list.d/pbs-enterprise.list
-    state: absent
-
 - name: Add PBS no-subscription repository
   ansible.builtin.apt_repository:
     repo: "deb [signed-by={{ pbs_repo_keyring }}] http://download.proxmox.com/debian/pbs {{ pbs_release }} pbs-no-subscription"
@@ -35,6 +30,13 @@
   ansible.builtin.apt:
     name: proxmox-backup-server
     state: present
+
+# The package above adds this repo. Without a subscription it returns 401 and every later
+# apt update fails. It is a conffile, so package upgrades do not bring it back.
+- name: Remove the PBS enterprise (paid) repo
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/pbs-enterprise.sources
+    state: absent
 
 - name: Create filesystem on the datastore disk
   community.general.filesystem:
