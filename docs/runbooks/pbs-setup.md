@@ -114,16 +114,15 @@ ansible-playbook -i inventory/hosts.yaml playbooks/vm-setup.yaml \
 ansible-playbook -i inventory/hosts.yaml playbooks/pbs.yaml --tags qemu-agent
 ```
 
-**The agent needs a power-cycle, and `terraform apply` does it for you — all at
-once.** The virtio-serial device is only added at machine start, so flipping
-`agent.enabled` makes the bpg provider stop and start the VM. The plan says
-"updated in-place" and gives no hint of this. On 2026-08-23 that rebooted all six
-k3s nodes nearly simultaneously; the cluster recovered (all nodes Ready, no pods
-down) but etcd quorum was briefly at risk. **Roll it out one node at a time:**
+**The agent needs a power-cycle, and you have to do it yourself.** The virtio-serial
+device is only added at machine start. The bpg provider used to restart the VMs on its
+own: on 2026-08-23 one apply rebooted all six k3s nodes nearly simultaneously. Since
+2026-12-29 every VM resource has `reboot_after_update = false`, so the change stays
+pending until the VM is shut down and started. **Roll it out one node at a time:**
 
 ```bash
 terraform apply -target='proxmox_virtual_environment_vm.k3s_workers["k3s-worker-01"]'
-# wait for Ready, then the next
+# drain the node, shut it down and start it in Proxmox, wait for Ready, then the next
 ```
 
 Verify from the host: `qm agent <vmid> ping` and `qm agent <vmid> fsfreeze-status`

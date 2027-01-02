@@ -57,8 +57,8 @@
 
 # Per-node labels, taints and disabled components, set via the `k3s_node_labels` /
 # `k3s_node_taints` / `k3s_node_disable` inventory vars, plus the kubelet's image
-# cleanup. k3s reads /etc/rancher/k3s/config.yaml on start and reconciles all of it,
-# so this is the IaC-authoritative source (survives reboots/rejoin).
+# cleanup. k3s reads /etc/rancher/k3s/config.yaml on start, but only applies taints when a
+# node first registers. On a node already in the cluster, set those with kubectl too.
 #
 # Image cleanup: the kubelet default of 85 % never triggered on the 50 GB root disks,
 # so 74-81 images piled up on five of the nodes, 20-41 in use (2027-01-01). 65 % cleans up

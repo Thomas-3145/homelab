@@ -143,9 +143,9 @@
   ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Set UPS low-battery thresholds (server)
-  # upsrw writes to the UPS itself, so this is only idempotent by way of the
-  # changed_when check below — read the value back and only report a change if
-  # it actually moved. Runs after upsd is up, since upsrw talks to it over 3493.
+  # upsrw writes to the UPS itself and does not say if the value moved, so this always
+  # reports changed. The next task checks the result. Runs after upsd is up, since upsrw
+  # talks to it over 3493.
   ansible.builtin.command:
     cmd: >-
       upsrw -s {{ item.var }}={{ item.value }}

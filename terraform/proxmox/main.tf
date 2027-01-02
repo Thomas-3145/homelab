@@ -293,6 +293,10 @@ resource "proxmox_virtual_environment_vm" "test" {
   name      = each.key
   node_name = each.value.node_name
 
+  # By default the provider reboots every changed VM at once if a change needs a
+  # power-cycle. Leave it pending and restart one node at a time.
+  reboot_after_update = false
+
   # Lets Proxmox freeze the guest filesystem before a vzdump snapshot, so PBS
   # backups are filesystem-consistent instead of crash-consistent. Requires
   # qemu-guest-agent inside the guest (installed by the common role) and a
@@ -342,6 +346,11 @@ resource "proxmox_virtual_environment_vm" "test" {
       username = "ubuntu"
       keys     = [file(pathexpand(var.ssh_public_key_path))]
     }
+  }
+
+  lifecycle {
+    # disk: same as the k3s VMs, change disks with `qm set`.
+    ignore_changes = [initialization, clone, disk]
   }
 
   provisioner "local-exec" {

@@ -107,8 +107,9 @@ proxmox_nut_ups_desc: APC BE650G2-GR
 # is replaced — and they are invisible to code review.
 #
 # The stock 120 s is too little. The server first waits FINALDELAY (180 s, see
-# tasks/nut.yaml), then needs up to ~360 s to stop its guests (5 guests, 4 parallel
-# workers, 180 s per-guest cap). 540 s + 120 s margin = 660 s. Measured
+# tasks/nut.yaml), then needs up to 180 s to stop its guests (4 guests, 4 parallel
+# workers, 180 s per-guest cap). 360 s + 300 s margin = 660 s. A fifth guest on the
+# server adds another 180 s. Measured
 # battery.runtime: 1633 s at 21 % load (2026-12-29).
 #
 # Only meaningful on the server (it holds the USB link to the UPS).
