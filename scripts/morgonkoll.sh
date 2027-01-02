@@ -96,23 +96,23 @@ else
 fi
 
 section "Velero"
-if last=$(kubectl get backups.velero.io -n velero -l velero.io/schedule-name=daily-cluster --sort-by=.metadata.creationTimestamp --no-headers \
-    -o custom-columns=NAME:.metadata.name,PHASE:.status.phase,START:.metadata.creationTimestamp 2>/dev/null | tail -1) \
-    && [[ -n "$last" ]]; then
-  read -r name phase start <<<"$last"
-  age_h=$(( ( $(date +%s) - $(date -d "$start" +%s) ) / 3600 ))
+# Start from the schedule, not the newest backup: a manual --from-schedule backup gets the
+# same label and would hide a failed nightly run. Velero names the backup after this time.
+sched=$(kubectl get schedules.velero.io daily-cluster -n velero -o jsonpath='{.status.lastBackup}' 2>/dev/null)
+if [[ -n "$sched" ]]; then
+  name="daily-cluster-$(date -u -d "$sched" +%Y%m%d%H%M%S)"
+  age_h=$(( ( $(date +%s) - $(date -d "$sched" +%s) ) / 3600 ))
+  phase=$(kubectl get backups.velero.io "$name" -n velero -o jsonpath='{.status.phase}' 2>/dev/null)
   case "$phase" in
     Completed)       ok "$name (Completed, ${age_h}h ago)" ;;
     PartiallyFailed) bad "$name (PartiallyFailed, ${age_h}h ago) — velero backup logs $name" ;;
-    *)               bad "$name ($phase, ${age_h}h ago)" ;;
+    *)               bad "$name (${phase:-not found}, ${age_h}h ago)" ;;
   esac
-  # Ask the schedule itself: a manual backup with --from-schedule gets the same label.
-  sched=$(kubectl get schedules.velero.io daily-cluster -n velero -o jsonpath='{.status.lastBackup}' 2>/dev/null)
-  if [[ -z "$sched" ]] || (( $(date +%s) - $(date -d "$sched" +%s) > 26 * 3600 )); then
-    bad "schedule daily-cluster last ran ${sched:-never} — not running?"
+  if (( age_h >= 26 )); then
+    bad "schedule daily-cluster last ran $sched — not running?"
   fi
 else
-  bad "no Velero backups found (or CRD missing)"
+  bad "schedule daily-cluster not found or never ran"
 fi
 
 echo

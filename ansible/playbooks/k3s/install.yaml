@@ -95,6 +95,14 @@
       register: kubeconfig_raw
       no_log: true
 
+    - name: Create the local kubeconfig directory
+      ansible.builtin.file:
+        path: ~/.kube
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
     # k3s writes 127.0.0.1 in kubeconfig, replace with the kube-vip control-plane VIP
     # so kubectl survives any single control-plane node going down
     - name: Save kubeconfig locally

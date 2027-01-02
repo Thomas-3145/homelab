@@ -22,6 +22,7 @@
 
 # No published image carries both Intel's NPU user-mode stack and an ASR server, so
 # this one is built on the host from a two-file context.
+# No notify here or below: the Start task rebuilds and recreates only the services that changed.
 - name: Deploy the OpenVINO Whisper build context
   ansible.builtin.template:
     src: "whisper-ov/{{ item }}.j2"
@@ -31,9 +32,7 @@
     - Dockerfile
     - server.py
   when: ai_lab_whisper_ov_enabled
-  notify: Restart ai-lab
 
-# No notify: the Start task below already recreates the services that changed, and only those.
 - name: Deploy docker-compose.yaml
   ansible.builtin.template:
     src: docker-compose.yaml.j2
