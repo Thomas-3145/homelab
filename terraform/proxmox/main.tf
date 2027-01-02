@@ -302,11 +302,13 @@ resource "proxmox_virtual_environment_vm" "test" {
   }
 
   clone {
-    vm_id = var.template_id
+    node_name = var.template_node
+    vm_id     = var.template_id
   }
 
   cpu {
     cores = each.value.cores
+    type  = "host"
   }
 
   memory {
@@ -324,6 +326,11 @@ resource "proxmox_virtual_environment_vm" "test" {
   }
 
   initialization {
+    # Same reason as on the services resource.
+    dns {
+      servers = ["1.1.1.1", "8.8.8.8"]
+    }
+
     ip_config {
       ipv4 {
         address = "${each.value.ip}/24"

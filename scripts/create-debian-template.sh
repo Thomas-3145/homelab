@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Create a Debian 13 (trixie) cloud-init template on a Proxmox node.
 #
-# Run this ON the Proxmox node that will host the VMs cloned from it. For PBS
-# that is pve3 (the services resource clones same-node), so:
+# Run this ON the node Terraform clones from: var.template_node, which is pve3.
 #   scp scripts/create-debian-template.sh root@pve3:/tmp/ && ssh root@pve3 'bash /tmp/create-debian-template.sh'
 #
 # Produces VMID 9002 as a template. Terraform's service_vms.pbs then clones it.

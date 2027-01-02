@@ -1,6 +1,6 @@
 services:
   gatus:
-    image: twinproduction/gatus:latest
+    image: twinproduction/gatus:v5.38.0
     container_name: gatus
     restart: unless-stopped
     # NTFY_TOPIC=<secret topic on ntfy.sh>. Not in git.

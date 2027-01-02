@@ -58,6 +58,9 @@ jobs:
           file_or_dir: kubernetes/ ansible/
           config_file: .yamllint.yaml
 
+      - name: Run ShellCheck
+        run: shellcheck scripts/*.sh
+
   ansible-lint:
     name: Ansible Lint
     runs-on: ubuntu-latest

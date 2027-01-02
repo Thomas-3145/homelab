@@ -22,8 +22,8 @@ provider "proxmox" {
 
   # Endpoint moved from pve1 (sold 2026-11) to pve2. Verification is still off,
   # but the old blocker is gone: pve2's certificate carries IP:192.168.10.12 in
-  # its SAN (checked 2026-11-29), so the name matches. What is missing is trust —
-  # set cacert = file("~/.config/proxmox/pve-root-ca.pem") with the cluster CA
-  # from /etc/pve/pve-root-ca.pem and drop insecure.
+  # its SAN (checked 2026-11-29), so the name matches. What is missing is trust: the
+  # provider has no CA argument, so add /etc/pve/pve-root-ca.pem to this machine's
+  # trust store, then drop insecure.
   insecure = true
 }

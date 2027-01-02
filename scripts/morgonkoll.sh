@@ -5,9 +5,9 @@
 #   - Proxmox hosts answer ping (pve1-3)
 #   - UPS status via NUT on pve2 (charge, load, runtime)
 #   - k3s nodes Ready
-#   - pods that are not Running/Completed
+#   - pods that are not Ready or Completed
 #   - ArgoCD applications not Synced/Healthy
-#   - most recent Velero backup phase and age
+#   - most recent scheduled Velero backup, phase and age
 #
 # Read-only. Exit 0 = all green, 1 = at least one issue (cron-friendly).
 # Deliberately no `set -e`: one failing check must not abort the rest.
@@ -58,16 +58,18 @@ fi
 
 section "Pods"
 if pods=$(kubectl get pods -A --no-headers 2>/dev/null); then
-  badpods=$(awk '$4 != "Running" && $4 != "Completed"' <<<"$pods")
+  # Running is not enough: a pod that fails its readiness probe is Running with 0/1.
+  badpods=$(awk '{split($3, r, "/")} $4 != "Completed" && ($4 != "Running" || r[1] != r[2])' <<<"$pods")
   if [[ -n "$badpods" ]]; then
     while read -r ns name ready status _; do
       bad "$ns/$name is $status ($ready)"
     done <<<"$badpods"
   else
-    ok "all $(wc -l <<<"$pods") pods Running/Completed"
+    ok "all $(wc -l <<<"$pods") pods Ready/Completed"
   fi
-  # Restarts in the last 24h show up as "N (XmYs ago)" / "N (XhYm ago)"
-  recent=$(awk '$4 == "Running" && $5 + 0 > 0 && $6 ~ /^\([0-9]+[mh]/' <<<"$pods")
+  # Restarts show up as "N (45s ago)", "N (5m3s ago)", "N (25h ago)" or "N (3d ago)"
+  recent=$(awk '$4 == "Running" && $5 + 0 > 0 && ($6 ~ /^\([0-9]+[sm]/ ||
+    ($6 ~ /^\([0-9]+h/ && substr($6, 2) + 0 < 24))' <<<"$pods")
   if [[ -n "$recent" ]]; then
     while read -r ns name _ _ n when _; do
       warn "$ns/$name restarted ${n}x, last $when ago)"
@@ -94,7 +96,7 @@ else
 fi
 
 section "Velero"
-if last=$(kubectl get backups.velero.io -n velero --sort-by=.metadata.creationTimestamp --no-headers \
+if last=$(kubectl get backups.velero.io -n velero -l velero.io/schedule-name=daily-cluster --sort-by=.metadata.creationTimestamp --no-headers \
     -o custom-columns=NAME:.metadata.name,PHASE:.status.phase,START:.metadata.creationTimestamp 2>/dev/null | tail -1) \
     && [[ -n "$last" ]]; then
   read -r name phase start <<<"$last"
@@ -104,7 +106,11 @@ if last=$(kubectl get backups.velero.io -n velero --sort-by=.metadata.creationTi
     PartiallyFailed) bad "$name (PartiallyFailed, ${age_h}h ago) — velero backup logs $name" ;;
     *)               bad "$name ($phase, ${age_h}h ago)" ;;
   esac
-  (( age_h > 26 )) && bad "latest backup is ${age_h}h old — schedule not running?"
+  # Ask the schedule itself: a manual backup with --from-schedule gets the same label.
+  sched=$(kubectl get schedules.velero.io daily-cluster -n velero -o jsonpath='{.status.lastBackup}' 2>/dev/null)
+  if [[ -z "$sched" ]] || (( $(date +%s) - $(date -d "$sched" +%s) > 26 * 3600 )); then
+    bad "schedule daily-cluster last ran ${sched:-never} — not running?"
+  fi
 else
   bad "no Velero backups found (or CRD missing)"
 fi

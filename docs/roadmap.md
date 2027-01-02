@@ -577,12 +577,12 @@ Added PDBs (`maxUnavailable: 1`) for: Prometheus, Grafana, Alertmanager, Loki, i
 - ✅ Velero backing up the cluster nightly to R2, volume data included since 2026-09-02
 - ✅ PBS backing up LXC 200, 201 and 204 nightly (since 2026-09-01, 204 since 2027-01-01)
 - ⏳ PBS off-site copy to R2
-- ⏳ Velero restore test
+- ✅ Velero restore tested with Vaultwarden 2026-12-22. ⏳ PostgreSQL and a full cluster restore remain
 - ✅ Resource limits on all monitoring pods
-- ✅ PDBs protecting critical services during node drains
+- ❌ The PDBs protect nothing at one replica: `maxUnavailable: 1` lets a drain evict the only pod. Only ingress-nginx has two
 - ✅ Proxmox stability issues resolved
 
-### Status: ✅ REBUILT — off-site copy of PBS and a Velero restore test remain
+### Status: ✅ REBUILT — off-site copy of PBS and a full Velero restore test remain
 ### Blog Posts: "Backing Up Kubernetes with Garage and Velero", "Velero Schedules, ServiceMonitors, and Keeping Dashboards in Git"
 
 ---
